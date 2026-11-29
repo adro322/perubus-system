@@ -82,6 +82,7 @@ public class EncomiendaController {
     // ==========================================
     // CONSULTAS (Get)
     // ==========================================
+    @RequiereRol({ Rol.AGENTE, Rol.OPERARIO })
     @GetMapping
     public ResponseEntity<?> listarEncomiendas() {
         return ResponseEntity.ok(encomiendaRepository.findAll().stream()
@@ -104,7 +105,7 @@ public class EncomiendaController {
                 .orElseGet(() -> ResponseEntity.notFound().build());
     }
 
-    @RequiereRol(Rol.AGENTE)
+    @RequiereRol({ Rol.AGENTE, Rol.OPERARIO })
     @GetMapping("/{codigoTracking}/qr")
     public ResponseEntity<?> generarCodigoQr(@PathVariable String codigoTracking) {
         final String tracking;
