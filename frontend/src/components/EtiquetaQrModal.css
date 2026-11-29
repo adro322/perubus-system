@@ -246,6 +246,7 @@
     display: none !important;
   }
 
+  .etiqueta-qr-impresion,
   body.imprimiendo-etiqueta-qr .etiqueta-qr-impresion {
     display: flex !important;
     justify-content: center;
@@ -254,12 +255,14 @@
     padding-top: 4mm;
   }
 
+  .etiqueta-qr-impresion .etiqueta-ticket-card,
   body.imprimiendo-etiqueta-qr .etiqueta-ticket-card {
     max-width: 85mm;
     border: 2px solid #000;
     box-shadow: none;
   }
 
+  .etiqueta-qr-impresion .etiqueta-ruta-badge,
   body.imprimiendo-etiqueta-qr .etiqueta-ruta-badge {
     background: #111 !important;
     color: #fff !important;

@@ -7,6 +7,14 @@ import ConfirmacionModal from './ConfirmacionModal';
 import EtiquetaQrModal from './EtiquetaQrModal';
 import { puede, vistaInicial, vistaPermitida, ROLES, ETIQUETAS_ROL } from './permisos';
 
+axios.defaults.withCredentials = true;
+
+const esDocumentoPeruValido = (doc: string): boolean =>
+  /^(?!0{5})\d{8}$|^(10|15|17|20)\d{9}$/.test((doc || '').trim());
+
+const esTelefonoPeruValido = (tel: string): boolean =>
+  /^9\d{8}$/.test((tel || '').trim());
+
 export default function Dashboard() {
   const navigate = useNavigate();
   const [usuarioId] = useState(() => Number(sessionStorage.getItem('idUsuario')));
@@ -198,6 +206,10 @@ export default function Dashboard() {
   const guardarCliente = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!clienteEditando) return;
+    if (clienteEditando.telefono && !esTelefonoPeruValido(clienteEditando.telefono)) {
+      alert('El teléfono móvil debe tener 9 dígitos y empezar con el número 9 (ej. 987654321).');
+      return;
+    }
     try {
       await axios.put(`http://localhost:8080/api/clientes/${clienteEditando.idCliente}`, {
         nombres: clienteEditando.nombres,
@@ -541,6 +553,14 @@ export default function Dashboard() {
       return;
     }
 
+    if (!esDocumentoPeruValido(limpio)) {
+      setAvisoDniEntrega({
+        ok: false,
+        texto: 'Formato de documento inválido: el DNI no debe iniciar con 00000 y el RUC debe iniciar con 10, 15, 17 o 20.',
+      });
+      return;
+    }
+
     const docDest = (encomienda?.destinatario?.numDocumento || '').trim();
     const nombreDest = `${encomienda?.destinatario?.nombres || ''} ${encomienda?.destinatario?.apellidos || ''}`.trim();
     if (docDest && limpio === docDest) {
@@ -576,8 +596,8 @@ export default function Dashboard() {
     const dniLimpio = dniReceptor.trim();
     const recibidoPor = nombreReceptor.trim();
 
-    if (dniLimpio.length !== 8 && dniLimpio.length !== 11) {
-      alert('Ingresa un DNI válido (8 dígitos) o RUC (11 dígitos) de la persona que recibe.');
+    if (!esDocumentoPeruValido(dniLimpio)) {
+      alert('Ingresa un DNI válido (8 dígitos) o RUC válido (11 dígitos iniciado en 10, 15, 17 o 20) de la persona que recibe.');
       return;
     }
     if (!recibidoPor) {
@@ -663,7 +683,26 @@ export default function Dashboard() {
     vista: string,
     aplicar: (nombres: string, apellidos: string) => void
   ) => {
-    if (numero.length !== 8 && numero.length !== 11) { setAvisoDocumento(null); return; }
+    if (numero.length !== 8 && numero.length !== 11) {
+      if (numero.length === 9 || numero.length === 10) {
+        setAvisoDocumento({
+          vista,
+          ok: false,
+          texto: 'El documento debe tener exactamente 8 dígitos (DNI) u 11 dígitos (RUC).',
+        });
+      } else {
+        setAvisoDocumento(null);
+      }
+      return;
+    }
+    if (!esDocumentoPeruValido(numero)) {
+      setAvisoDocumento({
+        vista,
+        ok: false,
+        texto: 'Documento inválido: el DNI no puede iniciar con 00000 y el RUC debe iniciar con 10, 15, 17 o 20.',
+      });
+      return;
+    }
     try {
       const res = await axios.get(`http://localhost:8080/api/documentos/${numero}`);
       aplicar(res.data.nombres || '', res.data.apellidos || '');
@@ -838,12 +877,17 @@ export default function Dashboard() {
     if (!encomiendaAAsignar || !manifiestoElegido || asignando) return;
     setAsignando(true);
     try {
-      await axios.post(`http://localhost:8080/api/manifiestos/${manifiestoElegido}/encomiendas`, {
+      const res = await axios.post(`http://localhost:8080/api/manifiestos/${manifiestoElegido}/encomiendas`, {
         codigosTracking: [encomiendaAAsignar.codigoTracking]
       });
       setListaEncomiendas((actual: any[]) => actual.map(enc =>
         enc.codigoTracking === encomiendaAAsignar.codigoTracking
-          ? { ...enc, estadoLogistico: 'En tránsito' }
+          ? {
+              ...enc,
+              estadoLogistico: 'En tránsito',
+              numeroBus: res.data?.numBus ?? enc.numeroBus,
+              fechaViaje: res.data?.fechaViaje ?? enc.fechaViaje,
+            }
           : enc
       ));
       mostrarMensaje(`Encomienda ${encomiendaAAsignar.codigoTracking} asignada al manifiesto`);
@@ -936,7 +980,12 @@ export default function Dashboard() {
   const buscarCliente = async () => {
     setErrorBusqueda(''); 
     if (!dniBuscado) {
-      setErrorBusqueda("Ingrese un DNI para buscar");
+      setErrorBusqueda("Ingrese un DNI o RUC para buscar");
+      return;
+    }
+    if (!esDocumentoPeruValido(dniBuscado)) {
+      setErrorBusqueda("Documento inválido: ingrese un DNI de 8 dígitos o un RUC de 11 dígitos (iniciado en 10, 15, 17 o 20).");
+      setClienteEncontrado(null);
       return;
     }
     
@@ -956,6 +1005,14 @@ export default function Dashboard() {
 
   const registrarCliente = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!esDocumentoPeruValido(clienteForm.numDocumento)) {
+      alert('El documento debe ser un DNI válido (8 dígitos) o un RUC válido (11 dígitos que inicie con 10, 15, 17 o 20).');
+      return;
+    }
+    if (!esTelefonoPeruValido(clienteForm.telefono)) {
+      alert('El teléfono móvil debe tener 9 dígitos y empezar con el número 9 (ej. 987654321).');
+      return;
+    }
     try {
       const res = await axios.post('http://localhost:8080/api/clientes/registrar', clienteForm);
       setClienteForm({ numDocumento: '', nombres: '', apellidos: '', telefono: '', correo: '' });
@@ -992,6 +1049,21 @@ export default function Dashboard() {
   const registrarEncomienda = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!clienteEncontrado) return alert("Primero busque y valide un remitente válido");
+    if (!esDocumentoPeruValido(destinatarioForm.numDocumento)) {
+      return alert("El documento del destinatario debe ser un DNI válido (8 dígitos, sin iniciar con 00000) o un RUC válido (11 dígitos iniciado en 10, 15, 17 o 20).");
+    }
+    if (!destinatarioForm.nombres.trim()) {
+      return alert("Ingrese los nombres o razón social del destinatario.");
+    }
+    if (destinatarioForm.numDocumento.length === 8 && !destinatarioForm.apellidos.trim()) {
+      return alert("Ingrese los apellidos del destinatario.");
+    }
+    if (!esTelefonoPeruValido(destinatarioForm.telefono)) {
+      return alert("El teléfono móvil del destinatario debe tener 9 dígitos y empezar con el número 9 (ej. 987654321).");
+    }
+    if (!peso || parseFloat(peso) <= 0) {
+      return alert("El peso del paquete debe ser mayor a 0 Kg.");
+    }
     if (tarifa === null) return alert("Debe calcular la tarifa antes de registrar");
     if (!Number.isInteger(usuarioId) || usuarioId <= 0) return alert("La sesión no contiene un usuario válido. Inicie sesión nuevamente.");
 
@@ -1208,15 +1280,15 @@ export default function Dashboard() {
                   <div style={{ gridColumn: 'span 2', padding: '15px', backgroundColor: '#fff', border: '1px dashed #D32F2F', borderRadius: '6px' }}>
                     <label style={{...labelStyle, color: '#D32F2F'}}>Paso 2: Datos del Destinatario</label>
                     <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '15px', marginTop: '10px' }}>
-                      <input type="text" placeholder="DNI o RUC Destinatario" maxLength={11} required value={destinatarioForm.numDocumento} onChange={e => {
+                      <input type="text" placeholder="DNI (8) o RUC (11) Destinatario" maxLength={11} required value={destinatarioForm.numDocumento} onChange={e => {
                         const numero = e.target.value.replace(/\D/g, '');
                         setDestinatarioForm({...destinatarioForm, numDocumento: numero});
                         autocompletarDocumento(numero, 'destinatario', (nombres, apellidos) =>
                           setDestinatarioForm(f => ({ ...f, numDocumento: numero, nombres, apellidos })));
                       }} style={inputStyle} />
-                      <input type="text" placeholder="Nombres" required value={destinatarioForm.nombres} onChange={e => setDestinatarioForm({...destinatarioForm, nombres: e.target.value})} style={inputStyle} />
-                      <input type="text" placeholder="Apellidos" required value={destinatarioForm.apellidos} onChange={e => setDestinatarioForm({...destinatarioForm, apellidos: e.target.value})} style={inputStyle} />
-                      <input type="text" placeholder="Teléfono" maxLength={9} required value={destinatarioForm.telefono} onChange={e => setDestinatarioForm({...destinatarioForm, telefono: e.target.value.replace(/\D/g, '')})} style={inputStyle} />
+                      <input type="text" placeholder={destinatarioForm.numDocumento.length === 11 ? "Razón Social" : "Nombres"} required value={destinatarioForm.nombres} onChange={e => setDestinatarioForm({...destinatarioForm, nombres: e.target.value})} style={inputStyle} />
+                      <input type="text" placeholder={destinatarioForm.numDocumento.length === 11 ? "Apellidos (Opcional RUC)" : "Apellidos"} required={destinatarioForm.numDocumento.length !== 11} value={destinatarioForm.apellidos} onChange={e => setDestinatarioForm({...destinatarioForm, apellidos: e.target.value})} style={inputStyle} />
+                      <input type="text" placeholder="Celular (9 dígitos, inicia con 9)" maxLength={9} pattern="^9[0-9]{8}$" title="Celular de 9 dígitos que empiece con 9" required value={destinatarioForm.telefono} onChange={e => setDestinatarioForm({...destinatarioForm, telefono: e.target.value.replace(/\D/g, '')})} style={inputStyle} />
                       <input type="email" placeholder="Correo (Opcional)" value={destinatarioForm.correo} onChange={e => setDestinatarioForm({...destinatarioForm, correo: e.target.value})} style={inputStyle} />
                       {avisoDocumento?.vista === 'destinatario' && (
                         <div style={{ gridColumn: 'span 3', fontSize: '12px', color: avisoDocumento.ok ? '#2E7D32' : '#B26A00' }}>{avisoDocumento.texto}</div>
@@ -1238,7 +1310,7 @@ export default function Dashboard() {
                   <div style={{ gridColumn: 'span 2' }}>
                     <label style={labelStyle}>Peso del Paquete (Kg)</label>
                     <div style={{ display: 'flex', gap: '15px' }}>
-                      <input type="number" step="0.01" required value={peso} onChange={e => { setPeso(e.target.value); setTarifa(null); }} style={{...inputStyle, flex: 1}} />
+                      <input type="number" min="0.01" step="0.01" required value={peso} onChange={e => { setPeso(e.target.value); setTarifa(null); }} style={{...inputStyle, flex: 1}} />
                       <button type="button" onClick={calcularTarifa} style={btnSecondary}>Calcular Tarifa</button>
                     </div>
                   </div>
@@ -1275,7 +1347,7 @@ export default function Dashboard() {
                   <div style={{ fontSize: '12px', marginTop: '6px', color: avisoDocumento.ok ? '#2E7D32' : '#B26A00' }}>{avisoDocumento.texto}</div>
                 )}
               </div>
-              <div><label style={labelStyle}>Teléfono Móvil</label><input type="text" maxLength={9} required value={clienteForm.telefono} onChange={e => setClienteForm({...clienteForm, telefono: e.target.value})} style={inputStyle} /></div>
+              <div><label style={labelStyle}>Teléfono Móvil (9 dígitos, inicia con 9)</label><input type="text" maxLength={9} pattern="^9[0-9]{8}$" title="Celular de 9 dígitos que empiece con 9" placeholder="Ej. 987654321" required value={clienteForm.telefono} onChange={e => setClienteForm({...clienteForm, telefono: e.target.value.replace(/\D/g, '')})} style={inputStyle} /></div>
               <div><label style={labelStyle}>Nombres</label><input type="text" required value={clienteForm.nombres} onChange={e => setClienteForm({...clienteForm, nombres: e.target.value})} style={inputStyle} /></div>
               <div><label style={labelStyle}>Apellidos</label><input type="text" required={clienteForm.numDocumento.length === 8} value={clienteForm.apellidos} onChange={e => setClienteForm({...clienteForm, apellidos: e.target.value})} style={inputStyle} /></div>
               <div style={{ gridColumn: 'span 2' }}><label style={labelStyle}>Correo Electrónico</label><input type="email" value={clienteForm.correo} onChange={e => setClienteForm({...clienteForm, correo: e.target.value})} style={inputStyle} /></div>
@@ -1549,7 +1621,8 @@ export default function Dashboard() {
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '15px', flexWrap: 'wrap', gap: '8px' }}>
                     <h3 style={{ color: '#1E1E2D', margin: 0 }}>Detalle de {encomiendaConsultada.codigoTracking}</h3>
                     <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-                      {encomiendaConsultada.estadoLogistico?.toLowerCase() !== 'pendiente de pago'
+                      {puede(rol, 'pagar')
+                        && encomiendaConsultada.estadoLogistico?.toLowerCase() !== 'pendiente de pago'
                         && encomiendaConsultada.estadoLogistico?.toLowerCase() !== 'cancelado' && (
                           <button
                             type="button"
@@ -1629,7 +1702,8 @@ export default function Dashboard() {
                               Pagar
                             </button>
                           )}
-                          {enc.estadoLogistico?.toLowerCase() !== 'pendiente de pago'
+                          {puede(rol, 'pagar')
+                            && enc.estadoLogistico?.toLowerCase() !== 'pendiente de pago'
                             && enc.estadoLogistico?.toLowerCase() !== 'cancelado' && (
                               <button
                                 type="button"
@@ -1727,7 +1801,7 @@ export default function Dashboard() {
                               Incidencia
                             </button>
                           )}
-                          {['ADMIN', 'SUPERVISOR', 'AGENTE'].includes(rol) && (
+                          {puede(rol, 'ver_historial') && (
                             <button
                               type="button"
                               onClick={() => setEncomiendaEtiquetaQr(enc)}
@@ -2365,7 +2439,7 @@ export default function Dashboard() {
     )}
     {mostrarModalQr && qrEncomiendaUrl && (
       <div
-        className="qr-modal-backdrop"
+        className="qr-modal-backdrop no-print"
         role="presentation"
         onMouseDown={(event) => {
           if (event.target === event.currentTarget) setMostrarModalQr(false);
@@ -2683,7 +2757,7 @@ export default function Dashboard() {
         </label>
       </ConfirmacionModal>
     )}
-    {!manifiestoImprimir && !comprobanteImprimir && !comprobanteVista && (encomiendaImprimir || encomiendaConsultada || resumenRegistrado) && (() => {
+    {!manifiestoImprimir && !comprobanteImprimir && !comprobanteVista && !encomiendaEtiquetaQr && (encomiendaImprimir || encomiendaConsultada || resumenRegistrado) && (() => {
       const reporte = encomiendaImprimir || (vistaActual === 'lista_encomiendas' ? encomiendaConsultada : (resumenRegistrado || encomiendaConsultada));
       if (!reporte) return null;
 

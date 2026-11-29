@@ -19,12 +19,16 @@ export default function RegisterAdmin() {
     setCargando(true);
 
     try {
-      await axios.post('http://localhost:8080/api/usuarios/registrar', {
-        username,
-        password,
-        rol,
-        estado: true,
-      });
+      await axios.post(
+        'http://localhost:8080/api/usuarios/registrar',
+        {
+          username,
+          password,
+          rol,
+          estado: true,
+        },
+        { withCredentials: true }
+      );
 
       navigate('/');
     } catch (error: any) {
