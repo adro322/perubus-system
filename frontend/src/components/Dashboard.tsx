@@ -4,6 +4,7 @@ import axios from 'axios';
 import './Dashboard.css';
 import { etiquetaEstadoEncomienda } from './estadoEncomienda';
 import ConfirmacionModal from './ConfirmacionModal';
+import EtiquetaQrModal from './EtiquetaQrModal';
 import { puede, vistaInicial, vistaPermitida, ROLES, ETIQUETAS_ROL } from './permisos';
 
 export default function Dashboard() {
@@ -64,6 +65,7 @@ export default function Dashboard() {
   const [qrEncomiendaUrl, setQrEncomiendaUrl] = useState('');
   const [qrEncomiendaTracking, setQrEncomiendaTracking] = useState('');
   const [mostrarModalQr, setMostrarModalQr] = useState(false);
+  const [encomiendaEtiquetaQr, setEncomiendaEtiquetaQr] = useState<any>(null);
 
   // Estados Comprobantes (Boleta / Factura)
   const [tipoComprobantePago, setTipoComprobantePago] = useState<'BOLETA' | 'FACTURA'>('BOLETA');
@@ -1111,11 +1113,12 @@ export default function Dashboard() {
             <div>
               {resumenRegistrado && (
                 <div style={{ padding: '20px', border: '1px solid #4CAF50', borderRadius: '8px', marginTop: '10px', marginBottom: '20px' }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '15px' }}>
-                    <h3 style={{ color: '#1E1E2D' }}>Resumen de encomienda registrada</h3>
-                    <div style={{ display: 'flex', gap: '8px' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '15px', flexWrap: 'wrap', gap: '8px' }}>
+                    <h3 style={{ color: '#1E1E2D', margin: 0 }}>Resumen de encomienda registrada</h3>
+                    <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                      <button type="button" onClick={() => setEncomiendaEtiquetaQr(resumenRegistrado)} style={btnPrimary}>Etiqueta QR</button>
                       <button type="button" onClick={() => imprimirEncomienda(resumenRegistrado)} style={btnSecondary}>Imprimir / PDF</button>
-                       <button type="button" onClick={() => void cargarCodigoQr(resumenRegistrado.codigoTracking)} style={btnLight}>Ver QR</button>
+                      <button type="button" onClick={() => void cargarCodigoQr(resumenRegistrado.codigoTracking)} style={btnLight}>Ver QR</button>
                       <button type="button" onClick={iniciarNuevaEncomienda} style={btnLight}>Nueva encomienda</button>
                     </div>
                   </div>
@@ -1556,7 +1559,8 @@ export default function Dashboard() {
                             Boleta / Factura
                           </button>
                         )}
-                      <button type="button" onClick={() => imprimirEncomienda(encomiendaConsultada)} style={btnSecondary}>Imprimir Guía</button>
+                      <button type="button" onClick={() => setEncomiendaEtiquetaQr(encomiendaConsultada)} style={btnSecondary}>Etiqueta QR</button>
+                      <button type="button" onClick={() => imprimirEncomienda(encomiendaConsultada)} style={btnLight}>Imprimir Guía</button>
                       <button type="button" onClick={() => void cargarCodigoQr(encomiendaConsultada.codigoTracking)} style={btnLight}>Ver QR</button>
                       {puede(rol, 'gestionar_incidencias') && (
                         <button type="button" onClick={() => abrirReporteIncidencia(encomiendaConsultada.codigoTracking)} style={btnLight}>
@@ -1726,11 +1730,11 @@ export default function Dashboard() {
                           {['ADMIN', 'SUPERVISOR', 'AGENTE'].includes(rol) && (
                             <button
                               type="button"
-                              onClick={() => void cargarCodigoQr(enc.codigoTracking)}
-                              style={{ padding: '6px 10px', backgroundColor: '#EEF3FF', color: '#34558A', border: '1px solid #CAD7EE', borderRadius: '4px', fontSize: '12px', cursor: 'pointer' }}
-                              title="Mostrar código QR del tracking"
+                              onClick={() => setEncomiendaEtiquetaQr(enc)}
+                              style={{ padding: '6px 10px', backgroundColor: '#EEF3FF', color: '#102B50', border: '1px solid #CAD7EE', borderRadius: '4px', fontSize: '12px', cursor: 'pointer', fontWeight: 600 }}
+                              title="Abrir vista imprimible de etiqueta QR"
                             >
-                              Ver QR
+                              Etiqueta QR
                             </button>
                           )}
                           <button
@@ -2378,6 +2382,12 @@ export default function Dashboard() {
           <img src={qrEncomiendaUrl} alt={`Código QR de tracking ${qrEncomiendaTracking}`} />
         </section>
       </div>
+    )}
+    {encomiendaEtiquetaQr && (
+      <EtiquetaQrModal
+        encomienda={encomiendaEtiquetaQr}
+        onCerrar={() => setEncomiendaEtiquetaQr(null)}
+      />
     )}
     {incidenciaAResolver && (
       <ConfirmacionModal
