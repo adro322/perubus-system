@@ -46,6 +46,12 @@ public class EncomiendaService {
 
     // Lógica CUS-02: Cotizar Envío Dinámico
     public double calcularCotizacion(String origen, String destino, Double peso) {
+        if (origen == null || destino == null || origen.isBlank() || destino.isBlank()) {
+            throw new IllegalArgumentException("El origen y el destino son obligatorios.");
+        }
+        if (peso == null || !Double.isFinite(peso) || peso <= 0) {
+            throw new IllegalArgumentException("El peso debe ser mayor a 0.");
+        }
         double precioPorKilo = 0.0;
         double tarifaBaseMinima = 15.0;
 
@@ -102,8 +108,15 @@ public class EncomiendaService {
         if (encomienda.getDireccionDestinatario() == null || encomienda.getDireccionDestinatario().isBlank()) {
             throw new IllegalArgumentException("La dirección del destinatario es obligatoria.");
         }
+        if (encomienda.getDescripcion() == null || encomienda.getDescripcion().isBlank()) {
+            throw new IllegalArgumentException("La descripción del paquete es obligatoria.");
+        }
+        if (encomienda.getPeso() == null || !Double.isFinite(encomienda.getPeso()) || encomienda.getPeso() <= 0) {
+            throw new IllegalArgumentException("El peso del paquete debe ser mayor a 0.");
+        }
         encomienda.setRuta(encomienda.getRuta().trim());
         encomienda.setDireccionDestinatario(encomienda.getDireccionDestinatario().trim());
+        encomienda.setDescripcion(encomienda.getDescripcion().trim());
 
         // Validar Usuario
         if (encomienda.getUsuario() != null && encomienda.getUsuario().getIdUsuario() != null) {
@@ -115,20 +128,34 @@ public class EncomiendaService {
         }
 
         // Validar/Guardar Remitente
-        if (encomienda.getRemitente() != null) {
-            encomienda.getRemitente().setPassword(null);
-            Cliente remitente = clienteRepository.findByNumDocumento(encomienda.getRemitente().getNumDocumento())
-                    .orElseGet(() -> clienteRepository.save(encomienda.getRemitente()));
-            encomienda.setRemitente(remitente);
+        if (encomienda.getRemitente() == null || encomienda.getRemitente().getNumDocumento() == null) {
+            throw new IllegalArgumentException("El documento del remitente es obligatorio.");
         }
+        String docRemitente = encomienda.getRemitente().getNumDocumento().trim();
+        validarDocumentoPeru(docRemitente, "remitente");
+        encomienda.getRemitente().setNumDocumento(docRemitente);
+        encomienda.getRemitente().setPassword(null);
+        Cliente remitente = clienteRepository.findByNumDocumento(docRemitente)
+                .orElseGet(() -> {
+                    validarDatosNuevoCliente(encomienda.getRemitente(), "remitente");
+                    return clienteRepository.save(encomienda.getRemitente());
+                });
+        encomienda.setRemitente(remitente);
 
         // Validar/Guardar Destinatario
-        if (encomienda.getDestinatario() != null) {
-            encomienda.getDestinatario().setPassword(null);
-            Cliente destinatario = clienteRepository.findByNumDocumento(encomienda.getDestinatario().getNumDocumento())
-                    .orElseGet(() -> clienteRepository.save(encomienda.getDestinatario()));
-            encomienda.setDestinatario(destinatario);
+        if (encomienda.getDestinatario() == null || encomienda.getDestinatario().getNumDocumento() == null) {
+            throw new IllegalArgumentException("El documento del destinatario es obligatorio.");
         }
+        String docDestinatario = encomienda.getDestinatario().getNumDocumento().trim();
+        validarDocumentoPeru(docDestinatario, "destinatario");
+        encomienda.getDestinatario().setNumDocumento(docDestinatario);
+        encomienda.getDestinatario().setPassword(null);
+        Cliente destinatario = clienteRepository.findByNumDocumento(docDestinatario)
+                .orElseGet(() -> {
+                    validarDatosNuevoCliente(encomienda.getDestinatario(), "destinatario");
+                    return clienteRepository.save(encomienda.getDestinatario());
+                });
+        encomienda.setDestinatario(destinatario);
 
         // Generar Tracking y Estado INICIAL
         String tracking = "PERU-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase();
@@ -286,8 +313,8 @@ public class EncomiendaService {
         String dniLimpio = null;
         if (dniReceptor != null) {
             dniLimpio = dniReceptor.trim();
-            if (!dniLimpio.matches("\\d{8}|\\d{11}")) {
-                throw new IllegalArgumentException("Ingresa un DNI válido (8 dígitos) o RUC (11 dígitos) de quien recibe la encomienda.");
+            if (!esDocumentoPeruValido(dniLimpio)) {
+                throw new IllegalArgumentException("Ingresa un DNI válido (8 dígitos) o RUC válido (11 dígitos) de quien recibe la encomienda.");
             }
         }
 
@@ -340,6 +367,44 @@ public class EncomiendaService {
             throw new IllegalStateException("La encomienda debe estar en estado '" + estadoRequerido
                     + "' para realizar esta acción (estado actual: " + encomienda.getEstadoLogistico() + ").");
         }
+    }
+
+    public static boolean esDocumentoPeruValido(String doc) {
+        if (doc == null) return false;
+        // DNI: 8 dígitos (no puede iniciar con 00000 ni ser 8 dígitos repetidos iguales como 00000000)
+        // RUC: 11 dígitos que inician con 10, 15, 17 o 20
+        return doc.matches("(?!0{5})\\d{8}|(10|15|17|20)\\d{9}");
+    }
+
+    private void validarDocumentoPeru(String doc, String rolPersona) {
+        if (!esDocumentoPeruValido(doc)) {
+            throw new IllegalArgumentException("El documento del " + rolPersona
+                    + " debe ser un DNI válido de 8 dígitos o un RUC válido de 11 dígitos (iniciado en 10, 15, 17 o 20).");
+        }
+    }
+
+    private void validarDatosNuevoCliente(Cliente c, String rolPersona) {
+        String nombres = c.getNombres() == null ? "" : c.getNombres().trim();
+        if (nombres.isEmpty()) {
+            throw new IllegalArgumentException("Los nombres o razón social del " + rolPersona + " son obligatorios.");
+        }
+        c.setNombres(nombres);
+        String apellidos = c.getApellidos() == null ? "" : c.getApellidos().trim();
+        if (c.getNumDocumento() != null && c.getNumDocumento().length() == 8 && apellidos.isEmpty()) {
+            throw new IllegalArgumentException("Los apellidos del " + rolPersona + " son obligatorios para DNI.");
+        }
+        c.setApellidos(apellidos);
+        String telefono = c.getTelefono() == null ? "" : c.getTelefono().trim();
+        if (!telefono.isEmpty() && !telefono.matches("9\\d{8}")) {
+            throw new IllegalArgumentException("El teléfono móvil del " + rolPersona
+                    + " debe tener 9 dígitos y empezar con 9.");
+        }
+        c.setTelefono(telefono.isEmpty() ? null : telefono);
+        String correo = c.getCorreo() == null ? "" : c.getCorreo().trim();
+        if (!correo.isEmpty() && !correo.matches("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$")) {
+            throw new IllegalArgumentException("El correo electrónico del " + rolPersona + " no tiene un formato válido.");
+        }
+        c.setCorreo(correo.isEmpty() ? null : correo);
     }
 
     private void registrarEvento(Encomienda encomienda, String detalle, String ubicacion) {

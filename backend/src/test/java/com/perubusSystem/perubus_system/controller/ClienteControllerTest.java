@@ -49,6 +49,17 @@ class ClienteControllerTest {
         Cliente malo = new Cliente();
         malo.setNumDocumento("123");
         assertThat(clienteController.registrarCliente(malo).getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+
+        Cliente docCeros = new Cliente();
+        docCeros.setNumDocumento("00000099");
+        docCeros.setNombres("Prueba");
+        assertThat(clienteController.registrarCliente(docCeros).getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+
+        Cliente telInvalido = new Cliente();
+        telInvalido.setNumDocumento("46218763");
+        telInvalido.setNombres("Prueba");
+        telInvalido.setTelefono("000000998");
+        assertThat(clienteController.registrarCliente(telInvalido).getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
     }
 
     @Test

@@ -31,11 +31,28 @@ public class ClienteController {
     @PostMapping("/registrar")
     public ResponseEntity<?> registrarCliente(@RequestBody Cliente cliente) {
         String documento = cliente.getNumDocumento() == null ? "" : cliente.getNumDocumento().trim();
-        if (!documento.matches("\\d{8}|\\d{11}"))
-            return mensaje(HttpStatus.BAD_REQUEST, "El documento debe tener 8 dígitos (DNI) u 11 dígitos (RUC).");
+        if (!documento.matches("(?!0{5})\\d{8}|(10|15|17|20)\\d{9}"))
+            return mensaje(HttpStatus.BAD_REQUEST, "El documento debe ser un DNI válido (8 dígitos) o RUC válido (11 dígitos iniciado en 10, 15, 17 o 20).");
         if (clienteRepository.findByNumDocumento(documento).isPresent())
             return mensaje(HttpStatus.CONFLICT, "Ya existe un cliente con ese documento.");
+
+        String nombres = cliente.getNombres() == null ? "" : cliente.getNombres().trim();
+        if (nombres.isEmpty())
+            return mensaje(HttpStatus.BAD_REQUEST, "Los nombres o razón social son obligatorios.");
+        String telefono = cliente.getTelefono() == null ? "" : cliente.getTelefono().trim();
+        if (!telefono.isEmpty() && !telefono.matches("9\\d{8}"))
+            return mensaje(HttpStatus.BAD_REQUEST, "El teléfono móvil debe tener 9 dígitos y empezar con 9.");
+        String correo = cliente.getCorreo() == null ? "" : cliente.getCorreo().trim().toLowerCase();
+        if (!correo.isEmpty() && !correo.matches("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$"))
+            return mensaje(HttpStatus.BAD_REQUEST, "Ingrese un correo electrónico válido.");
+        if (!correo.isEmpty() && clienteRepository.existsByCorreoIgnoreCase(correo))
+            return mensaje(HttpStatus.CONFLICT, "El correo ya está asociado a otro cliente.");
+
         cliente.setNumDocumento(documento);
+        cliente.setNombres(nombres);
+        cliente.setApellidos(cliente.getApellidos() == null ? "" : cliente.getApellidos().trim());
+        cliente.setTelefono(telefono.isEmpty() ? null : telefono);
+        cliente.setCorreo(correo.isEmpty() ? null : correo);
         // La cuenta del portal solo se crea con "Generar acceso"
         cliente.setPassword(null);
         cliente.setPortalBloqueado(false);
@@ -75,8 +92,8 @@ public class ClienteController {
         if (nombres.isEmpty())
             return mensaje(HttpStatus.BAD_REQUEST, "Los nombres o razón social son obligatorios.");
         String telefono = datos.telefono() == null ? "" : datos.telefono().trim();
-        if (!telefono.isEmpty() && !telefono.matches("\\d{9}"))
-            return mensaje(HttpStatus.BAD_REQUEST, "El teléfono debe tener 9 dígitos.");
+        if (!telefono.isEmpty() && !telefono.matches("9\\d{8}"))
+            return mensaje(HttpStatus.BAD_REQUEST, "El teléfono móvil debe tener 9 dígitos y empezar con 9.");
         String correo = datos.correo() == null ? "" : datos.correo().trim().toLowerCase();
         if (!correo.isEmpty() && !correo.matches("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$"))
             return mensaje(HttpStatus.BAD_REQUEST, "Ingrese un correo electrónico válido.");
