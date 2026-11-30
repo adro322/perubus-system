@@ -1,13 +1,12 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import './Dashboard.css';
+import logo from '../assets/logo.png';
 import { etiquetaEstadoEncomienda } from './estadoEncomienda';
 import ConfirmacionModal from './ConfirmacionModal';
 import EtiquetaQrModal from './EtiquetaQrModal';
 import { puede, vistaInicial, vistaPermitida, ROLES, ETIQUETAS_ROL } from './permisos';
-
-axios.defaults.withCredentials = true;
 
 const esDocumentoPeruValido = (doc: string): boolean =>
   /^(?!0{5})\d{8}$|^(10|15|17|20)\d{9}$/.test((doc || '').trim());
@@ -22,6 +21,10 @@ export default function Dashboard() {
   const [vistaActual, setVistaActual] = useState(() => vistaInicial((sessionStorage.getItem('rol') || '').toUpperCase()));
   const [pestanaNotificaciones, setPestanaNotificaciones] = useState<'solicitudes' | 'bultos'>('solicitudes');
   const [mensaje, setMensaje] = useState('');
+  const shipmentTopScrollRef = useRef<HTMLDivElement | null>(null);
+  const shipmentTopScrollContentRef = useRef<HTMLDivElement | null>(null);
+  const shipmentBottomScrollRef = useRef<HTMLDivElement | null>(null);
+  const shipmentTableRef = useRef<HTMLTableElement | null>(null);
 
   // Estados Cliente
   const [clienteForm, setClienteForm] = useState({ numDocumento: '', nombres: '', apellidos: '', telefono: '', correo: '' });
@@ -136,9 +139,46 @@ export default function Dashboard() {
     }
   }, [vistaActual]);
 
+  useEffect(() => {
+    if (vistaActual !== 'lista_encomiendas') return;
+
+    const topScroll = shipmentTopScrollRef.current;
+    const topContent = shipmentTopScrollContentRef.current;
+    const bottomScroll = shipmentBottomScrollRef.current;
+    const table = shipmentTableRef.current;
+    if (!topScroll || !topContent || !bottomScroll || !table) return;
+
+    const updateWidth = () => {
+      topContent.style.width = `${table.scrollWidth}px`;
+    };
+    const syncBottom = () => {
+      if (bottomScroll.scrollLeft !== topScroll.scrollLeft) {
+        bottomScroll.scrollLeft = topScroll.scrollLeft;
+      }
+    };
+    const syncTop = () => {
+      if (topScroll.scrollLeft !== bottomScroll.scrollLeft) {
+        topScroll.scrollLeft = bottomScroll.scrollLeft;
+      }
+    };
+    const resizeObserver = new ResizeObserver(updateWidth);
+
+    updateWidth();
+    resizeObserver.observe(table);
+    resizeObserver.observe(bottomScroll);
+    topScroll.addEventListener('scroll', syncBottom);
+    bottomScroll.addEventListener('scroll', syncTop);
+
+    return () => {
+      resizeObserver.disconnect();
+      topScroll.removeEventListener('scroll', syncBottom);
+      bottomScroll.removeEventListener('scroll', syncTop);
+    };
+  }, [vistaActual, listaEncomiendas]);
+
   const cerrarSesion = async () => {
     try {
-      await axios.post('http://localhost:8080/api/usuarios/salir');
+      await axios.post('/api/usuarios/salir');
     } catch (error) { /* si falla igual se cierra la sesión local */ }
     sessionStorage.removeItem('idUsuario');
     sessionStorage.removeItem('rol');
@@ -151,7 +191,7 @@ export default function Dashboard() {
   // ----- Personal (solo ADMIN / SUPERVISOR) -----
   const cargarPersonal = async () => {
     try {
-      const res = await axios.get('http://localhost:8080/api/usuarios');
+      const res = await axios.get('/api/usuarios');
       setListaPersonal(res.data);
     } catch (error) { console.error('Error al cargar el personal'); }
   };
@@ -160,10 +200,10 @@ export default function Dashboard() {
     e.preventDefault();
     try {
       if (personalEditando === null) {
-        await axios.post('http://localhost:8080/api/usuarios/registrar', personalForm);
+        await axios.post('/api/usuarios/registrar', personalForm);
         mostrarMensaje('Empleado registrado exitosamente');
       } else {
-        await axios.put(`http://localhost:8080/api/usuarios/${personalEditando}`, {
+        await axios.put(`/api/usuarios/${personalEditando}`, {
           username: personalForm.username,
           rol: personalForm.rol
         });
@@ -184,7 +224,7 @@ export default function Dashboard() {
 
   const cambiarEstadoPersonal = async (u: any) => {
     try {
-      await axios.put(`http://localhost:8080/api/usuarios/${u.idUsuario}`, { estado: !u.estado });
+      await axios.put(`/api/usuarios/${u.idUsuario}`, { estado: !u.estado });
       cargarPersonal();
     } catch (error: any) {
       alert(mensajeDeError(error, 'No se pudo cambiar el estado'));
@@ -194,7 +234,7 @@ export default function Dashboard() {
   const eliminarPersonal = async (u: any) => {
     if (!window.confirm(`¿Eliminar al empleado ${u.username}? Esta acción no se puede deshacer.`)) return;
     try {
-      await axios.delete(`http://localhost:8080/api/usuarios/${u.idUsuario}`);
+      await axios.delete(`/api/usuarios/${u.idUsuario}`);
       mostrarMensaje('Empleado eliminado');
       cargarPersonal();
     } catch (error: any) {
@@ -211,7 +251,7 @@ export default function Dashboard() {
       return;
     }
     try {
-      await axios.put(`http://localhost:8080/api/clientes/${clienteEditando.idCliente}`, {
+      await axios.put(`/api/clientes/${clienteEditando.idCliente}`, {
         nombres: clienteEditando.nombres,
         apellidos: clienteEditando.apellidos,
         telefono: clienteEditando.telefono,
@@ -236,7 +276,7 @@ export default function Dashboard() {
     if (restablece && !window.confirm(`¿Restablecer la clave de ${c.nombres}? La clave actual dejará de funcionar.`)) return;
     setAccesoProcesando(true);
     try {
-      const res = await axios.post(`http://localhost:8080/api/clientes/${c.idCliente}/acceso`);
+      const res = await axios.post(`/api/clientes/${c.idCliente}/acceso`);
       setCredenciales(res.data);
       actualizarCuentaLocal(c.idCliente, 'CLAVE_TEMPORAL');
     } catch (error: any) {
@@ -249,7 +289,7 @@ export default function Dashboard() {
   const cambiarBloqueoCuenta = async (c: any, bloqueado: boolean) => {
     if (bloqueado && !window.confirm(`¿Bloquear la cuenta del portal de ${c.nombres}? No podrá ingresar hasta que se desbloquee.`)) return;
     try {
-      const res = await axios.put(`http://localhost:8080/api/clientes/${c.idCliente}/bloqueo`, { bloqueado });
+      const res = await axios.put(`/api/clientes/${c.idCliente}/bloqueo`, { bloqueado });
       actualizarCuentaLocal(c.idCliente, res.data.cuentaPortal);
       mostrarMensaje(bloqueado ? 'Cuenta bloqueada' : 'Cuenta desbloqueada');
     } catch (error: any) {
@@ -262,7 +302,7 @@ export default function Dashboard() {
     setErrorAcceso('');
     setClienteAcceso(null);
     try {
-      const res = await axios.get(`http://localhost:8080/api/clientes/buscar/${docAcceso}`);
+      const res = await axios.get(`/api/clientes/buscar/${docAcceso}`);
       setClienteAcceso(res.data);
     } catch (error: any) {
       setErrorAcceso(error.response?.status === 404
@@ -274,7 +314,7 @@ export default function Dashboard() {
   const eliminarCliente = async (c: any) => {
     if (!window.confirm(`¿Eliminar al cliente ${c.nombres} ${c.apellidos || ''}? Esta acción no se puede deshacer.`)) return;
     try {
-      await axios.delete(`http://localhost:8080/api/clientes/${c.idCliente}`);
+      await axios.delete(`/api/clientes/${c.idCliente}`);
       mostrarMensaje('Cliente eliminado');
       cargarClientes();
     } catch (error: any) {
@@ -284,14 +324,14 @@ export default function Dashboard() {
 
   const cargarClientes = async () => {
     try {
-      const res = await axios.get('http://localhost:8080/api/clientes');
+      const res = await axios.get('/api/clientes');
       setListaClientes(res.data);
     } catch (error) { console.error("Error al cargar clientes"); }
   };
 
   const cargarEncomiendas = async () => {
     try {
-      const res = await axios.get('http://localhost:8080/api/encomiendas');
+      const res = await axios.get('/api/encomiendas');
       setListaEncomiendas(res.data);
     } catch (error) { console.error("Error al cargar encomiendas"); }
   };
@@ -307,7 +347,7 @@ export default function Dashboard() {
     setPagoProcesando(true);
     try {
       const res = await axios.post(
-        `http://localhost:8080/api/encomiendas/${encodeURIComponent(pagoSeleccionado.codigoTracking)}/simular-pago`,
+        `/api/encomiendas/${encodeURIComponent(pagoSeleccionado.codigoTracking)}/simular-pago`,
         { tipoComprobante: tipoComprobantePago },
         { withCredentials: true }
       );
@@ -348,7 +388,7 @@ export default function Dashboard() {
     setComprobanteCargando(codigoTracking);
     try {
       const res = await axios.get(
-        `http://localhost:8080/api/comprobantes/encomienda/${encodeURIComponent(codigoTracking)}`,
+        `/api/comprobantes/encomienda/${encodeURIComponent(codigoTracking)}`,
         { withCredentials: true }
       );
       setComprobanteVista(res.data);
@@ -371,7 +411,7 @@ export default function Dashboard() {
   // ----- Incidencias operativas -----
   const cargarIncidencias = async () => {
     try {
-      const res = await axios.get('http://localhost:8080/api/incidencias', { withCredentials: true });
+      const res = await axios.get('/api/incidencias', { withCredentials: true });
       setListaIncidencias(res.data);
     } catch (error) {
       console.error('Error al cargar incidencias');
@@ -392,7 +432,7 @@ export default function Dashboard() {
     if (incidenciaEnviando) return;
     setIncidenciaEnviando(true);
     try {
-      await axios.post('http://localhost:8080/api/incidencias', {
+      await axios.post('/api/incidencias', {
         codigoTracking: incidenciaForm.codigoTracking.trim().toUpperCase(),
         tipoProblema: incidenciaForm.tipoProblema,
         descripcion: incidenciaForm.descripcion.trim(),
@@ -416,7 +456,7 @@ export default function Dashboard() {
     setConfirmacionProcesando(true);
     try {
       await axios.post(
-        `http://localhost:8080/api/incidencias/${incidenciaAResolver.idIncidencia}/resolver`,
+        `/api/incidencias/${incidenciaAResolver.idIncidencia}/resolver`,
         { resolucion: resolucionTexto.trim() },
         { withCredentials: true }
       );
@@ -435,7 +475,7 @@ export default function Dashboard() {
   const cargarEstadisticas = async () => {
     setEstadisticasCargando(true);
     try {
-      const res = await axios.get('http://localhost:8080/api/estadisticas', { withCredentials: true });
+      const res = await axios.get('/api/estadisticas', { withCredentials: true });
       setEstadisticas(res.data);
     } catch (error) {
       console.error('Error al cargar estadísticas');
@@ -491,7 +531,7 @@ export default function Dashboard() {
     setLlegadaConfirmando(codigoTracking);
     try {
       await axios.post(
-        `http://localhost:8080/api/encomiendas/${encodeURIComponent(codigoTracking)}/confirmar-llegada`,
+        `/api/encomiendas/${encodeURIComponent(codigoTracking)}/confirmar-llegada`,
         {},
         { withCredentials: true }
       );
@@ -519,7 +559,7 @@ export default function Dashboard() {
     setLlegadaConfirmando(codigoTracking);
     try {
       const res = await axios.post(
-        `http://localhost:8080/api/encomiendas/${encodeURIComponent(codigoTracking)}/${accion}`,
+        `/api/encomiendas/${encodeURIComponent(codigoTracking)}/${accion}`,
         {},
         { withCredentials: true }
       );
@@ -573,7 +613,7 @@ export default function Dashboard() {
     }
 
     try {
-      const res = await axios.get(`http://localhost:8080/api/documentos/${limpio}`);
+      const res = await axios.get(`/api/documentos/${limpio}`);
       const nombreConsultado = `${res.data.nombres || ''} ${res.data.apellidos || ''}`.trim();
       if (nombreConsultado) setNombreReceptor(nombreConsultado);
       setAvisoDniEntrega({
@@ -608,7 +648,7 @@ export default function Dashboard() {
     setLlegadaConfirmando(codigoTracking);
     try {
       const res = await axios.post(
-        `http://localhost:8080/api/encomiendas/${encodeURIComponent(codigoTracking)}/confirmar-entrega`,
+        `/api/encomiendas/${encodeURIComponent(codigoTracking)}/confirmar-entrega`,
         { recibidoPor, dniReceptor: dniLimpio },
         { withCredentials: true }
       );
@@ -634,8 +674,8 @@ export default function Dashboard() {
     setRetirandoTracking(codigoTracking);
     try {
       const url = idManifiesto
-        ? `http://localhost:8080/api/manifiestos/${idManifiesto}/encomiendas/${encodeURIComponent(codigoTracking)}`
-        : `http://localhost:8080/api/manifiestos/encomiendas/${encodeURIComponent(codigoTracking)}`;
+        ? `/api/manifiestos/${idManifiesto}/encomiendas/${encodeURIComponent(codigoTracking)}`
+        : `/api/manifiestos/encomiendas/${encodeURIComponent(codigoTracking)}`;
       const res = await axios.delete(url, { withCredentials: true });
       setListaEncomiendas(actual => actual.map(enc =>
         enc.codigoTracking === codigoTracking
@@ -667,7 +707,7 @@ export default function Dashboard() {
     }
 
     try {
-      const res = await axios.get(`http://localhost:8080/api/encomiendas/buscar/${trackingNormalizado}`);
+      const res = await axios.get(`/api/encomiendas/buscar/${trackingNormalizado}`);
       setEncomiendaConsultada(res.data);
     } catch (error: any) {
       setErrorConsulta(error.response?.status === 404
@@ -704,7 +744,7 @@ export default function Dashboard() {
       return;
     }
     try {
-      const res = await axios.get(`http://localhost:8080/api/documentos/${numero}`);
+      const res = await axios.get(`/api/documentos/${numero}`);
       aplicar(res.data.nombres || '', res.data.apellidos || '');
       setAvisoDocumento({
         vista, ok: true,
@@ -722,14 +762,14 @@ export default function Dashboard() {
 
   const cargarManifiestos = async () => {
     try {
-      const res = await axios.get('http://localhost:8080/api/manifiestos');
+      const res = await axios.get('/api/manifiestos');
       setListaManifiestos(res.data);
     } catch (error) { console.error("Error al cargar manifiestos"); }
   };
 
   const cargarSolicitudesPendientes = useCallback(async () => {
     try {
-      const res = await axios.get('http://localhost:8080/api/encomiendas/solicitudes-pendientes', {
+      const res = await axios.get('/api/encomiendas/solicitudes-pendientes', {
         withCredentials: true
       });
       setSolicitudesPendientes(res.data);
@@ -766,7 +806,7 @@ export default function Dashboard() {
     setConfirmacionProcesando(true);
     try {
       await axios.post(
-        `http://localhost:8080/api/encomiendas/solicitudes/${solicitud.idSolicitud}/resolver`,
+        `/api/encomiendas/solicitudes/${solicitud.idSolicitud}/resolver`,
         { aprobar, comentario },
         { withCredentials: true }
       );
@@ -794,7 +834,7 @@ export default function Dashboard() {
         ...manifiestoForm,
         capacidadKg: Number(manifiestoForm.capacidadKg)
       };
-      await axios.post('http://localhost:8080/api/manifiestos', datos);
+      await axios.post('/api/manifiestos', datos);
       mostrarMensaje('Manifiesto creado exitosamente');
       setManifiestoForm({ numBus: '', ruta: '', fechaViaje: '', capacidadKg: '' });
       cargarManifiestos();
@@ -807,7 +847,7 @@ export default function Dashboard() {
     if (manifiestoEditando === null || confirmacionProcesando) return;
     setConfirmacionProcesando(true);
     try {
-      await axios.put(`http://localhost:8080/api/manifiestos/${manifiestoEditando}`, {
+      await axios.put(`/api/manifiestos/${manifiestoEditando}`, {
         ...manifiestoForm,
         capacidadKg: Number(manifiestoForm.capacidadKg)
       });
@@ -850,7 +890,7 @@ export default function Dashboard() {
     if (!manifiestoAEliminar || confirmacionProcesando) return;
     setConfirmacionProcesando(true);
     try {
-      await axios.delete(`http://localhost:8080/api/manifiestos/${manifiestoAEliminar.idManifiesto}`);
+      await axios.delete(`/api/manifiestos/${manifiestoAEliminar.idManifiesto}`);
       if (manifiestoEditando === manifiestoAEliminar.idManifiesto) cancelarEdicionManifiesto();
       mostrarMensaje(`Manifiesto N° ${manifiestoAEliminar.idManifiesto} eliminado`);
       setManifiestoAEliminar(null);
@@ -877,7 +917,7 @@ export default function Dashboard() {
     if (!encomiendaAAsignar || !manifiestoElegido || asignando) return;
     setAsignando(true);
     try {
-      const res = await axios.post(`http://localhost:8080/api/manifiestos/${manifiestoElegido}/encomiendas`, {
+      const res = await axios.post(`/api/manifiestos/${manifiestoElegido}/encomiendas`, {
         codigosTracking: [encomiendaAAsignar.codigoTracking]
       });
       setListaEncomiendas((actual: any[]) => actual.map(enc =>
@@ -902,7 +942,7 @@ export default function Dashboard() {
   const imprimirManifiesto = async (manifiesto: any) => {
     if (!listaEncomiendas || listaEncomiendas.length === 0) {
       try {
-        const res = await axios.get('http://localhost:8080/api/encomiendas');
+        const res = await axios.get('/api/encomiendas');
         setListaEncomiendas(res.data);
       } catch (error) {
         console.error("Error al cargar encomiendas para impresión:", error);
@@ -918,7 +958,7 @@ export default function Dashboard() {
   const cargarCodigoQr = async (codigoTracking: string, abrirModal = true) => {
     try {
       const res = await axios.get(
-        `http://localhost:8080/api/encomiendas/${encodeURIComponent(codigoTracking)}/qr`,
+        `/api/encomiendas/${encodeURIComponent(codigoTracking)}/qr`,
         { responseType: 'blob', withCredentials: true }
       );
       if (qrEncomiendaUrl) URL.revokeObjectURL(qrEncomiendaUrl);
@@ -990,7 +1030,7 @@ export default function Dashboard() {
     }
     
     try {
-      const res = await axios.get(`http://localhost:8080/api/clientes/buscar/${dniBuscado}`);
+      const res = await axios.get(`/api/clientes/buscar/${dniBuscado}`);
       if (res.data) {
         setClienteEncontrado(res.data);
       } else {
@@ -1014,14 +1054,14 @@ export default function Dashboard() {
       return;
     }
     try {
-      const res = await axios.post('http://localhost:8080/api/clientes/registrar', clienteForm);
+      const res = await axios.post('/api/clientes/registrar', clienteForm);
       setClienteForm({ numDocumento: '', nombres: '', apellidos: '', telefono: '', correo: '' });
       if (!crearAccesoAlRegistrar) {
         mostrarMensaje('Cliente registrado exitosamente');
         return;
       }
       try {
-        const acceso = await axios.post(`http://localhost:8080/api/clientes/${res.data.idCliente}/acceso`);
+        const acceso = await axios.post(`/api/clientes/${res.data.idCliente}/acceso`);
         setCredenciales(acceso.data);
         mostrarMensaje('Cliente registrado y acceso al portal generado');
       } catch (error: any) {
@@ -1037,7 +1077,7 @@ export default function Dashboard() {
     const [origen, destinoRuta] = destino.split('-');
     if (!origen || !destinoRuta) return alert("Seleccione una ruta válida");
     try {
-      const res = await axios.post('http://localhost:8080/api/encomiendas/cotizar', {
+      const res = await axios.post('/api/encomiendas/cotizar', {
         origen,
         destino: destinoRuta,
         peso: parseFloat(peso),
@@ -1068,7 +1108,7 @@ export default function Dashboard() {
     if (!Number.isInteger(usuarioId) || usuarioId <= 0) return alert("La sesión no contiene un usuario válido. Inicie sesión nuevamente.");
 
     try {
-      const res = await axios.post('http://localhost:8080/api/encomiendas/registrar', {
+      const res = await axios.post('/api/encomiendas/registrar', {
         peso: parseFloat(peso),
         descripcion: descripcion,
         tarifaBase: tarifa,
@@ -1109,7 +1149,7 @@ export default function Dashboard() {
       
       <div style={{ width: '280px', backgroundColor: '#1E1E2D', color: '#A2A3B7', display: 'flex', flexDirection: 'column' }}>
         <div style={{  textAlign: 'center' }}>
-            <img src="/src/assets/logo.png" alt="Logo PerúBus" style={{ width: '260px', maxWidth: '100%', padding: '20px' }} />
+            <img src={logo} alt="Logo PerúBus" style={{ width: '260px', maxWidth: '100%', padding: '20px' }} />
           </div>
 
         <div style={{ padding: '20px', display: 'flex', flexDirection: 'column', gap: '8px', flex: 1 }}>
@@ -1163,7 +1203,7 @@ export default function Dashboard() {
         </div>
 
         <div style={{ padding: '0 20px 12px', fontSize: '12px', color: '#8F90A6' }}>Sesión: <strong style={{ color: '#fff' }}>{(ETIQUETAS_ROL as Record<string, string>)[rol] || rol}</strong></div>
-        <button onClick={() => void cerrarSesion()} style={{ padding: '20px', backgroundColor: '#1a1a27', color: '#ff4d4d', border: 'none', cursor: 'pointer', borderTop: '1px solid #2B2B40', textAlign: 'left', fontWeight: 'bold' }}>
+        <button onClick={() => void cerrarSesion()} style={{ padding: '20px', backgroundColor: '#fff7f8', color: '#350a06', border: 'none', cursor: 'pointer', borderTop: '1px solid #e6d5d3', textAlign: 'left', fontWeight: 'bold' }}>
           Cerrar Sesión
         </button>
       </div>
@@ -1176,7 +1216,7 @@ export default function Dashboard() {
           </div>
         )}
 
-        <div style={{ backgroundColor: 'white', padding: '40px', borderRadius: '16px', boxShadow: '0 4px 20px rgba(0,0,0,0.03)', maxWidth: '900px', margin: '0 auto' }}>
+        <div style={{ backgroundColor: 'white', padding: '40px', borderRadius: '16px', boxShadow: '0 4px 20px rgba(0,0,0,0.03)', maxWidth: vistaActual === 'lista_encomiendas' ? '1400px' : '900px', margin: '0 auto' }}>
           
           {/* =========================================
               VISTA 1: REGISTRAR ENCOMIENDA (Principal) 
@@ -1215,7 +1255,7 @@ export default function Dashboard() {
                 
                 {/* RECUADRO ROJO DE ERROR (Igual al del Login) */}
                 {errorBusqueda && (
-                  <div style={{ padding: '12px', backgroundColor: '#ffebee', color: '#c62828', fontSize: '13px', borderRadius: '6px', marginTop: '10px', textAlign: 'center', fontWeight: '500' }}>
+                  <div style={{ padding: '12px', backgroundColor: '#f4e9e8', color: '#350a06', border: '1px solid #d9c4c1', fontSize: '13px', borderRadius: '6px', marginTop: '10px', textAlign: 'center', fontWeight: '500' }}>
                     {errorBusqueda}
                   </div>
                 )}
@@ -1243,7 +1283,7 @@ export default function Dashboard() {
                     <button 
                       type="button" 
                       onClick={() => { setDniBuscado(''); setClienteEncontrado(null); setTarifa(null); setPeso(''); setErrorBusqueda(''); }} 
-                      style={{ padding: '12px 18px', backgroundColor: '#F4F6F8', color: '#D32F2F', border: '1px solid #E4E6EF', borderRadius: '6px', cursor: 'pointer', fontWeight: 'bold', fontSize: '16px' }}
+                      style={{ padding: '12px 18px', backgroundColor: '#ffffff', color: '#350a06', border: '1px solid #d9c4c1', borderRadius: '6px', cursor: 'pointer', fontWeight: 'bold', fontSize: '16px' }}
                       title="Limpiar búsqueda"
                     >
                       ✕
@@ -1253,7 +1293,7 @@ export default function Dashboard() {
                 
                 {/* Mostrar datos del cliente como lectura */}
                 {clienteEncontrado && (
-                  <div style={{ marginTop: '15px', padding: '15px', backgroundColor: 'white', borderRadius: '6px', border: '1px solid #D32F2F', display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+                  <div style={{ marginTop: '15px', padding: '15px', backgroundColor: 'white', borderRadius: '6px', border: '1px solid #350a06', display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
                     <div><span style={{color: '#888', fontSize: '12px'}}>Nombres:</span><br/><strong>{clienteEncontrado.nombres} {clienteEncontrado.apellidos}</strong></div>
                     <div><span style={{color: '#888', fontSize: '12px'}}>Contacto:</span><br/><strong>{clienteEncontrado.telefono} | {clienteEncontrado.correo}</strong></div>
                   </div>
@@ -1277,8 +1317,8 @@ export default function Dashboard() {
                       <option value="Pisco-Ica">Pisco - Ica</option>
                     </select>
                   </div>
-                  <div style={{ gridColumn: 'span 2', padding: '15px', backgroundColor: '#fff', border: '1px dashed #D32F2F', borderRadius: '6px' }}>
-                    <label style={{...labelStyle, color: '#D32F2F'}}>Paso 2: Datos del Destinatario</label>
+                  <div style={{ gridColumn: 'span 2', padding: '15px', backgroundColor: '#fff', border: '1px dashed #350a06', borderRadius: '6px' }}>
+                    <label style={{...labelStyle, color: '#350a06'}}>Paso 2: Datos del Destinatario</label>
                     <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '15px', marginTop: '10px' }}>
                       <input type="text" placeholder="DNI (8) o RUC (11) Destinatario" maxLength={11} required value={destinatarioForm.numDocumento} onChange={e => {
                         const numero = e.target.value.replace(/\D/g, '');
@@ -1316,8 +1356,8 @@ export default function Dashboard() {
                   </div>
 
                   {tarifa !== null && (
-                    <div style={{ gridColumn: 'span 2', padding: '20px', backgroundColor: '#F8F9FA', borderLeft: '5px solid #1E1E2D', fontSize: '20px', borderRadius: '4px' }}>
-                      Tarifa Total a Cobrar: <strong style={{ color: '#D32F2F' }}>S/ {tarifa.toFixed(2)}</strong>
+                    <div style={{ gridColumn: 'span 2', padding: '20px', backgroundColor: '#F8F9FA', borderLeft: '5px solid #350a06', fontSize: '20px', borderRadius: '4px' }}>
+                      Tarifa Total a Cobrar: <strong style={{ color: '#350a06' }}>S/ {tarifa.toFixed(2)}</strong>
                     </div>
                   )}
 
@@ -1334,7 +1374,7 @@ export default function Dashboard() {
               VISTA 2: REGISTRAR CLIENTE 
              ========================================= */}
           {vistaActual === 'registro_cliente' && (
-            <form onSubmit={registrarCliente} style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px' }}>
+            <form className="client-registration-form" onSubmit={registrarCliente} style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px' }}>
               <h2 style={{ gridColumn: 'span 2', color: '#1E1E2D', marginBottom: '10px', fontSize: '24px' }}>Nuevo Cliente</h2>
               
               <div><label style={labelStyle}>Documento (DNI o RUC)</label><input type="text" maxLength={11} required value={clienteForm.numDocumento} onChange={e => {
@@ -1367,7 +1407,7 @@ export default function Dashboard() {
             <div>
               <h2 style={{ color: '#1E1E2D', marginBottom: '20px', fontSize: '24px' }}>Directorio de Clientes</h2>
               {clienteEditando && (
-                <form onSubmit={guardarCliente} style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: '12px', alignItems: 'end', marginBottom: '25px', padding: '20px', border: '1px solid #D32F2F', borderRadius: '8px' }}>
+                <form onSubmit={guardarCliente} style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: '12px', alignItems: 'end', marginBottom: '25px', padding: '20px', border: '1px solid #350a06', borderRadius: '8px' }}>
                   <div style={{ gridColumn: '1 / -1', fontWeight: 600, color: '#1E1E2D' }}>Editando cliente {clienteEditando.numDocumento}</div>
                   <div><label style={labelStyle}>Nombres / Razón social</label><input required value={clienteEditando.nombres || ''} onChange={e => setClienteEditando({ ...clienteEditando, nombres: e.target.value })} style={inputStyle} /></div>
                   <div><label style={labelStyle}>Apellidos</label><input value={clienteEditando.apellidos || ''} onChange={e => setClienteEditando({ ...clienteEditando, apellidos: e.target.value })} style={inputStyle} /></div>
@@ -1391,8 +1431,8 @@ export default function Dashboard() {
                       <td style={tdStyle}>{badgeCuenta(c.cuentaPortal)}</td>
                       <td style={tdStyle}>
                         <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
-                          <button type="button" onClick={() => setClienteEditando({ ...c })} style={{ padding: '6px 12px', backgroundColor: '#F3F6F9', color: '#3F4254', border: '1px solid #E4E6EF', borderRadius: '4px', fontSize: '12px', cursor: 'pointer' }}>Editar</button>
-                          <button type="button" onClick={() => void eliminarCliente(c)} style={{ padding: '6px 12px', backgroundColor: '#FDECEC', color: '#B42318', border: '1px solid #F5C2C0', borderRadius: '4px', fontSize: '12px', cursor: 'pointer' }}>Eliminar</button>
+                          <button type="button" onClick={() => setClienteEditando({ ...c })} style={btnMini}>Editar</button>
+                          <button type="button" onClick={() => void eliminarCliente(c)} style={btnMini}>Eliminar</button>
                           <button type="button" disabled={accesoProcesando || c.cuentaPortal === 'BLOQUEADA'} onClick={() => void generarAccesoPortal(c)} style={btnMini}>{c.cuentaPortal === 'SIN_CUENTA' ? 'Generar acceso' : 'Restablecer clave'}</button>
                           {c.cuentaPortal !== 'SIN_CUENTA' && (
                             <button type="button" onClick={() => void cambiarBloqueoCuenta(c, c.cuentaPortal !== 'BLOQUEADA')} style={btnMini}>{c.cuentaPortal === 'BLOQUEADA' ? 'Desbloquear' : 'Bloquear'}</button>
@@ -1417,7 +1457,7 @@ export default function Dashboard() {
                 <button type="submit" style={btnSecondary}>Buscar</button>
               </form>
               {errorAcceso && (
-                <div style={{ padding: '12px', backgroundColor: '#ffebee', color: '#c62828', borderRadius: '6px', marginBottom: '20px' }}>{errorAcceso}</div>
+                <div style={{ padding: '12px', backgroundColor: '#f4e9e8', color: '#350a06', border: '1px solid #d9c4c1', borderRadius: '6px', marginBottom: '20px' }}>{errorAcceso}</div>
               )}
               {clienteAcceso && (
                 <div style={{ border: '1px solid #E4E6EF', borderRadius: '8px', padding: '20px' }}>
@@ -1439,7 +1479,7 @@ export default function Dashboard() {
                     )}
                   </div>
                   {clienteAcceso.cuentaPortal === 'BLOQUEADA' && (
-                    <p style={{ fontSize: '13px', color: '#B42318', marginBottom: 0 }}>La cuenta está bloqueada. Solo un administrador o supervisor puede desbloquearla.</p>
+                    <p style={{ fontSize: '13px', color: '#350a06', marginBottom: 0 }}>La cuenta está bloqueada. Solo un administrador o supervisor puede desbloquearla.</p>
                   )}
                   {clienteAcceso.cuentaPortal === 'CLAVE_TEMPORAL' && (
                     <p style={{ fontSize: '13px', color: '#B26A00', marginBottom: 0 }}>El cliente aún no cambió su clave temporal.</p>
@@ -1478,15 +1518,15 @@ export default function Dashboard() {
                       <td style={tdStyle}>{u.username}</td>
                       <td style={tdStyle}>{(ETIQUETAS_ROL as Record<string, string>)[u.rol] || u.rol}</td>
                       <td style={tdStyle}>
-                        <span style={{ backgroundColor: u.estado ? '#E8F5E9' : '#FDECEC', color: u.estado ? '#2E7D32' : '#B42318', padding: '4px 8px', borderRadius: '4px', fontSize: '12px' }}>
+                        <span style={{ backgroundColor: u.estado ? '#E8F5E9' : '#f4e9e8', color: u.estado ? '#2E7D32' : '#350a06', padding: '4px 8px', borderRadius: '4px', fontSize: '12px' }}>
                           {u.estado ? 'Activo' : 'Inactivo'}
                         </span>
                       </td>
                       <td style={tdStyle}>
                         <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
-                          <button type="button" onClick={() => editarPersonal(u)} style={{ padding: '6px 12px', backgroundColor: '#F3F6F9', color: '#3F4254', border: '1px solid #E4E6EF', borderRadius: '4px', fontSize: '12px', cursor: 'pointer' }}>Editar</button>
-                          <button type="button" onClick={() => void cambiarEstadoPersonal(u)} style={{ padding: '6px 12px', backgroundColor: '#F3F6F9', color: '#3F4254', border: '1px solid #E4E6EF', borderRadius: '4px', fontSize: '12px', cursor: 'pointer' }}>{u.estado ? 'Desactivar' : 'Activar'}</button>
-                          <button type="button" onClick={() => void eliminarPersonal(u)} style={{ padding: '6px 12px', backgroundColor: '#FDECEC', color: '#B42318', border: '1px solid #F5C2C0', borderRadius: '4px', fontSize: '12px', cursor: 'pointer' }}>Eliminar</button>
+                          <button type="button" onClick={() => editarPersonal(u)} style={btnMini}>Editar</button>
+                          <button type="button" onClick={() => void cambiarEstadoPersonal(u)} style={btnMini}>{u.estado ? 'Desactivar' : 'Activar'}</button>
+                          <button type="button" onClick={() => void eliminarPersonal(u)} style={btnMini}>Eliminar</button>
                         </div>
                       </td>
                     </tr>
@@ -1612,12 +1652,12 @@ export default function Dashboard() {
                 <button type="button" onClick={consultarEncomienda} style={btnSecondary}>Consultar</button>
               </div>
               {errorConsulta && (
-                <div style={{ padding: '12px', backgroundColor: '#ffebee', color: '#c62828', borderRadius: '6px', marginBottom: '20px' }}>
+                <div style={{ padding: '12px', backgroundColor: '#f4e9e8', color: '#350a06', border: '1px solid #d9c4c1', borderRadius: '6px', marginBottom: '20px' }}>
                   {errorConsulta}
                 </div>
               )}
               {encomiendaConsultada && (
-                <div style={{ padding: '20px', border: '1px solid #D32F2F', borderRadius: '8px', marginBottom: '25px' }}>
+                <div style={{ padding: '20px', border: '1px solid #350a06', borderRadius: '8px', marginBottom: '25px' }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '15px', flexWrap: 'wrap', gap: '8px' }}>
                     <h3 style={{ color: '#1E1E2D', margin: 0 }}>Detalle de {encomiendaConsultada.codigoTracking}</h3>
                     <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
@@ -1668,7 +1708,16 @@ export default function Dashboard() {
                   )}
                 </div>
               )}
-              <table style={tableStyle}>
+              <div
+                ref={shipmentTopScrollRef}
+                className="shipment-history-scroll shipment-history-scroll--top"
+                aria-label="Desplazar historial horizontalmente"
+                tabIndex={0}
+              >
+                <div ref={shipmentTopScrollContentRef} />
+              </div>
+              <div ref={shipmentBottomScrollRef} className="shipment-history-scroll">
+              <table ref={shipmentTableRef} className="shipment-history-table" style={tableStyle}>
                 <thead>
                   <tr>
                     <th style={thStyle}>Tracking</th>
@@ -1676,29 +1725,30 @@ export default function Dashboard() {
                     <th style={thStyle}>Ruta</th>
                     <th style={thStyle}>Peso</th>
                     <th style={thStyle}>Estado</th>
-                    <th style={thStyle}>Acciones</th>
+                    <th style={thStyle}>Operación</th>
+                    <th style={thStyle}>Documentos</th>
                   </tr>
                 </thead>
                 <tbody>
                   {listaEncomiendas.map((enc: any) => (
                     <tr key={enc.codigoTracking} style={trStyle}>
-                      <td style={{...tdStyle, fontWeight: 'bold', color: '#D32F2F'}}>{enc.codigoTracking}</td>
+                      <td data-label="Tracking" style={{...tdStyle, fontWeight: 'bold', color: '#350a06'}}>{enc.codigoTracking}</td>
                       
-                      <td style={tdStyle}>
+                      <td data-label="Remitente" style={tdStyle}>
                         {enc.remitente ? `${enc.remitente.nombres} ${enc.remitente.apellidos || ''}` : 'Sin datos'}
                       </td>
-                      <td style={tdStyle}>{enc.ruta || 'Sin ruta'}</td>
+                      <td data-label="Ruta" style={tdStyle}>{enc.ruta || 'Sin ruta'}</td>
                       
-                      <td style={tdStyle}>{enc.peso} Kg</td>
-                      <td style={tdStyle}>
+                      <td data-label="Peso" style={tdStyle}>{enc.peso} Kg</td>
+                      <td data-label="Estado" className="shipment-status-cell" style={tdStyle}>
                         <span style={{ backgroundColor: '#E8F5E9', color: '#2E7D32', padding: '4px 8px', borderRadius: '4px', fontSize: '12px' }}>
                           {etiquetaEstadoEncomienda(enc.estadoLogistico)}
                         </span>
                       </td>
-                      <td style={tdStyle}>
-                        <div style={{ display: 'flex', gap: '6px', alignItems: 'center', flexWrap: 'wrap' }}>
+                      <td data-label="Operación" style={tdStyle}>
+                        <div className="shipment-actions shipment-actions--operations">
                           {puede(rol, 'pagar') && enc.estadoLogistico?.toLowerCase() === 'pendiente de pago' && (
-                            <button type="button" onClick={() => abrirModalPago(enc)} style={{ padding: '6px 12px', backgroundColor: '#D32F2F', color: 'white', border: '1px solid #D32F2F', borderRadius: '4px', fontSize: '12px', cursor: 'pointer' }}>
+                            <button type="button" onClick={() => abrirModalPago(enc)} style={{ padding: '6px 12px', backgroundColor: '#350a06', color: '#ffffff', border: '1px solid #350a06', borderRadius: '4px', fontSize: '12px', cursor: 'pointer' }}>
                               Pagar
                             </button>
                           )}
@@ -1709,7 +1759,7 @@ export default function Dashboard() {
                                 type="button"
                                 disabled={comprobanteCargando === enc.codigoTracking}
                                 onClick={() => void verComprobanteEncomienda(enc.codigoTracking)}
-                                style={{ padding: '6px 10px', backgroundColor: '#EEF2FF', color: '#1D4ED8', border: '1px solid #C7D2FE', borderRadius: '4px', fontSize: '12px', cursor: 'pointer', fontWeight: 600 }}
+                                style={{ padding: '6px 10px', backgroundColor: '#FFF0F2', color: '#7B1F2D', border: '1px solid #EBCBD1', borderRadius: '4px', fontSize: '12px', cursor: 'pointer', fontWeight: 600 }}
                               >
                                 {comprobanteCargando === enc.codigoTracking ? 'Cargando...' : 'Boleta/Factura'}
                               </button>
@@ -1775,7 +1825,7 @@ export default function Dashboard() {
                               type="button"
                               disabled={retirandoTracking === enc.codigoTracking}
                               onClick={() => void retirarEncomiendaDeManifiesto(enc.codigoTracking)}
-                              style={{ padding: '6px 10px', backgroundColor: '#FDECEC', color: '#B42318', border: '1px solid #F5C2C0', borderRadius: '4px', fontSize: '12px', cursor: 'pointer' }}
+                              style={{ padding: '6px 10px', backgroundColor: '#350a06', color: '#ffffff', border: '1px solid #350a06', borderRadius: '4px', fontSize: '12px', cursor: 'pointer' }}
                               title="Retirar encomienda del manifiesto y devolver a En origen"
                             >
                               {retirandoTracking === enc.codigoTracking ? 'Retirando...' : 'Retirar de bus'}
@@ -1801,11 +1851,15 @@ export default function Dashboard() {
                               Incidencia
                             </button>
                           )}
+                        </div>
+                      </td>
+                      <td data-label="Documentos" style={tdStyle}>
+                        <div className="shipment-actions shipment-actions--documents">
                           {puede(rol, 'ver_historial') && (
                             <button
                               type="button"
                               onClick={() => setEncomiendaEtiquetaQr(enc)}
-                              style={{ padding: '6px 10px', backgroundColor: '#EEF3FF', color: '#102B50', border: '1px solid #CAD7EE', borderRadius: '4px', fontSize: '12px', cursor: 'pointer', fontWeight: 600 }}
+                              style={{ padding: '6px 10px', backgroundColor: '#FFF0F2', color: '#7B1F2D', border: '1px solid #EBCBD1', borderRadius: '4px', fontSize: '12px', cursor: 'pointer', fontWeight: 600 }}
                               title="Abrir vista imprimible de etiqueta QR"
                             >
                               Etiqueta QR
@@ -1825,6 +1879,7 @@ export default function Dashboard() {
                   ))}
                 </tbody>
               </table>
+              </div>
             </div>
           )}
 
@@ -1866,7 +1921,7 @@ export default function Dashboard() {
                 <tbody>
                   {listaManifiestos.map((m: any) => (
                     <tr key={m.idManifiesto} style={trStyle}>
-                      <td style={{ ...tdStyle, fontWeight: 'bold', color: '#D32F2F' }}>{m.idManifiesto}</td>
+                      <td style={{ ...tdStyle, fontWeight: 'bold', color: '#350a06' }}>{m.idManifiesto}</td>
                       <td style={tdStyle}>{m.numBus}</td>
                       <td style={tdStyle}>{m.ruta}</td>
                       <td style={tdStyle}>{m.fechaViaje}</td>
@@ -1877,23 +1932,23 @@ export default function Dashboard() {
                           <button
                             type="button"
                             onClick={() => setManifiestoDetalle(m)}
-                            style={{ padding: '6px 12px', backgroundColor: '#EEF2FF', color: '#1D4ED8', border: '1px solid #C7D2FE', borderRadius: '4px', fontSize: '12px', cursor: 'pointer', fontWeight: 600 }}
+                            style={btnMini}
                           >
                             Ver bultos ({m.encomiendas.length})
                           </button>
                           {puede(rol, 'crear_manifiestos') && (<>
-                          <button type="button" onClick={() => editarManifiesto(m)} style={{ padding: '6px 12px', backgroundColor: '#F3F6F9', color: '#3F4254', border: '1px solid #E4E6EF', borderRadius: '4px', fontSize: '12px', cursor: 'pointer' }}>Editar</button>
+                          <button type="button" onClick={() => editarManifiesto(m)} style={btnMini}>Editar</button>
                           <button
                             type="button"
                             onClick={() => void eliminarManifiesto(m)}
                             disabled={(m.encomiendas?.length ?? 0) > 0}
                             title={(m.encomiendas?.length ?? 0) > 0 ? 'No se puede eliminar: tiene encomiendas asignadas' : 'Eliminar manifiesto'}
-                            style={{ padding: '6px 12px', backgroundColor: (m.encomiendas?.length ?? 0) > 0 ? '#F3F6F9' : '#FDECEC', color: (m.encomiendas?.length ?? 0) > 0 ? '#B5B5C3' : '#B42318', border: '1px solid #E4E6EF', borderRadius: '4px', fontSize: '12px', cursor: (m.encomiendas?.length ?? 0) > 0 ? 'not-allowed' : 'pointer' }}
+                            style={{ ...btnMini, cursor: (m.encomiendas?.length ?? 0) > 0 ? 'not-allowed' : 'pointer' }}
                           >
                             Eliminar
                           </button>
                           </>)}
-                          <button type="button" onClick={() => imprimirManifiesto(m)} style={{ padding: '6px 12px', backgroundColor: '#F3F6F9', color: '#3F4254', border: '1px solid #E4E6EF', borderRadius: '4px', fontSize: '12px', cursor: 'pointer' }}>Imprimir / PDF</button>
+                          <button type="button" onClick={() => imprimirManifiesto(m)} style={btnMini}>Imprimir / PDF</button>
                         </div>
                       </td>
                     </tr>
@@ -2004,7 +2059,7 @@ export default function Dashboard() {
                           <div className="notification-card-heading">
                             <div>
                               <strong style={{ fontSize: '14px' }}>#{inc.idIncidencia} · {inc.tipoProblema}</strong>
-                              <span style={{ marginLeft: '10px', color: '#D32F2F', fontWeight: 700 }}>{inc.codigoTracking || 'Sin tracking'}</span>
+                              <span style={{ marginLeft: '10px', color: '#350a06', fontWeight: 700 }}>{inc.codigoTracking || 'Sin tracking'}</span>
                               {inc.ruta && <span style={{ marginLeft: '8px', fontSize: '12px' }}>({inc.ruta})</span>}
                             </div>
                             <span style={{
@@ -2084,7 +2139,7 @@ export default function Dashboard() {
                 <div style={{ display: 'grid', gap: '24px' }}>
                   {/* Tarjetas KPI */}
                   <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '14px' }}>
-                    <div style={{ padding: '18px', borderRadius: '10px', border: '1px solid #E4E6EF', backgroundColor: '#F8FAFC', borderLeft: '4px solid #D32F2F' }}>
+                    <div style={{ padding: '18px', borderRadius: '10px', border: '1px solid #E4E6EF', backgroundColor: '#F8FAFC', borderLeft: '4px solid #350a06' }}>
                       <div style={{ fontSize: '12px', color: '#6B7280', fontWeight: 700, textTransform: 'uppercase' }}>Ingresos Totales (c/ IGV)</div>
                       <div style={{ fontSize: '24px', fontWeight: 800, color: '#1E1E2D', marginTop: '6px' }}>
                         S/ {Number(estadisticas.ingresosTotales || 0).toFixed(2)}
@@ -2182,8 +2237,8 @@ export default function Dashboard() {
                             <strong>{etiquetaEstadoEncomienda(item.estado)}</strong>
                             <span>{item.cantidad} envío(s) ({item.porcentaje}%)</span>
                           </div>
-                          <div style={{ height: '8px', backgroundColor: '#EDF2F7', borderRadius: '999px', overflow: 'hidden' }}>
-                            <div style={{ width: `${Math.min(100, item.porcentaje)}%`, height: '100%', backgroundColor: '#D32F2F', borderRadius: '999px' }} />
+                          <div style={{ height: '8px', backgroundColor: '#f4e9e8', borderRadius: '999px', overflow: 'hidden' }}>
+                            <div style={{ width: `${Math.min(100, item.porcentaje)}%`, height: '100%', backgroundColor: '#350a06', borderRadius: '999px' }} />
                           </div>
                         </div>
                       ))}
@@ -2210,7 +2265,7 @@ export default function Dashboard() {
                             <tr key={comp.idComprobante || comp.numeroSerie} style={trStyle}>
                               <td style={{ ...tdStyle, fontWeight: 700, fontFamily: 'monospace' }}>{comp.numeroSerie}</td>
                               <td style={tdStyle}>{comp.tipoComprobante}</td>
-                              <td style={{ ...tdStyle, color: '#D32F2F', fontWeight: 600 }}>{comp.codigoTracking}</td>
+                              <td style={{ ...tdStyle, color: '#350a06', fontWeight: 600 }}>{comp.codigoTracking}</td>
                               <td style={tdStyle}>{comp.clienteNombre} ({comp.clienteDocumento})</td>
                               <td style={{ ...tdStyle, fontWeight: 700 }}>S/ {Number(comp.montoTotal || 0).toFixed(2)}</td>
                               <td style={tdStyle}>
@@ -2239,9 +2294,9 @@ export default function Dashboard() {
     {credenciales && (
       <div className="no-print" style={{ position: 'fixed', inset: 0, zIndex: 1000, backgroundColor: 'rgba(20, 24, 32, 0.58)', display: 'grid', placeItems: 'center', padding: '20px' }}>
         <section role="dialog" aria-modal="true" style={{ width: '100%', maxWidth: '460px', backgroundColor: 'white', borderRadius: '8px', padding: '26px', boxShadow: '0 16px 48px rgba(0,0,0,0.24)', color: '#3F4254' }}>
-          <h2 style={{ color: '#1E1E2D', margin: 0, fontSize: '20px' }}>{credenciales.accion === 'RESTABLECIDO' ? 'Clave restablecida' : 'Acceso al portal generado'}</h2>
+          <h2 style={{ color: '#350a06', margin: 0, fontSize: '20px' }}>{credenciales.accion === 'RESTABLECIDO' ? 'Clave restablecida' : 'Acceso al portal generado'}</h2>
           <p style={{ margin: '6px 0 16px', color: '#777' }}>{credenciales.nombre}</p>
-          <div style={{ background: '#F8F9FA', border: '1px dashed #D32F2F', borderRadius: '8px', padding: '16px', display: 'grid', gap: '12px' }}>
+          <div style={{ background: '#F8F9FA', border: '1px dashed #350a06', borderRadius: '8px', padding: '16px', display: 'grid', gap: '12px' }}>
             <div><span style={{ color: '#888', fontSize: '12px' }}>Usuario (documento)</span><br /><strong style={{ fontSize: '18px' }}>{credenciales.numDocumento}</strong></div>
             <div><span style={{ color: '#888', fontSize: '12px' }}>Clave temporal</span><br /><strong style={{ fontSize: '22px', letterSpacing: '2px', fontFamily: 'monospace' }}>{credenciales.passwordTemporal}</strong></div>
           </div>
@@ -2249,8 +2304,8 @@ export default function Dashboard() {
             Entrégala al cliente en persona. No se volverá a mostrar y deberá cambiarla en su primer ingreso al portal.
           </p>
           <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: '16px' }}>
-            <button type="button" onClick={() => void navigator.clipboard?.writeText(`Usuario: ${credenciales.numDocumento}\nClave temporal: ${credenciales.passwordTemporal}`)} style={btnMini}>Copiar</button>
-            <button type="button" onClick={() => setCredenciales(null)} style={{ padding: '10px 14px', backgroundColor: '#D32F2F', color: 'white', border: 0, borderRadius: '4px', fontWeight: 600, cursor: 'pointer' }}>Listo</button>
+            <button type="button" onClick={() => void navigator.clipboard?.writeText(`Usuario: ${credenciales.numDocumento}\nClave temporal: ${credenciales.passwordTemporal}`)} style={btnLight}>Copiar</button>
+            <button type="button" onClick={() => setCredenciales(null)} style={{ padding: '10px 14px', backgroundColor: '#350a06', color: '#ffffff', border: 0, borderRadius: '4px', fontWeight: 600, cursor: 'pointer' }}>Listo</button>
           </div>
         </section>
       </div>
@@ -2258,7 +2313,7 @@ export default function Dashboard() {
     {encomiendaAAsignar && (
       <div className="no-print" onClick={() => !asignando && setEncomiendaAAsignar(null)} style={{ position: 'fixed', inset: 0, zIndex: 1000, backgroundColor: 'rgba(20, 24, 32, 0.58)', display: 'grid', placeItems: 'center', padding: '20px' }}>
         <section role="dialog" aria-modal="true" onClick={event => event.stopPropagation()} style={{ width: '100%', maxWidth: '460px', backgroundColor: 'white', borderRadius: '8px', padding: '26px', boxShadow: '0 16px 48px rgba(0,0,0,0.24)', color: '#3F4254' }}>
-          <h2 style={{ color: '#1E1E2D', margin: 0, fontSize: '20px' }}>Asignar a manifiesto</h2>
+          <h2 style={{ color: '#350a06', margin: 0, fontSize: '20px' }}>Asignar a manifiesto</h2>
           <p style={{ margin: '6px 0 16px', color: '#777' }}>Encomienda {encomiendaAAsignar.codigoTracking} · {encomiendaAAsignar.peso} Kg · Ruta: <strong>{encomiendaAAsignar.ruta || 'sin ruta'}</strong></p>
           <label style={labelStyle}>Manifiesto</label>
           <select value={manifiestoElegido} onChange={e => setManifiestoElegido(e.target.value)} style={inputStyle}>
@@ -2272,8 +2327,8 @@ export default function Dashboard() {
           {!encomiendaAAsignar.ruta && <p style={{ fontSize: '12px', color: '#B26A00' }}>Esta encomienda no tiene ruta registrada, por lo que no se puede asignar a un bus.</p>}
           {encomiendaAAsignar.ruta && manifiestosDeLaRuta.length === 0 && <p style={{ fontSize: '12px', color: '#B26A00' }}>No hay buses para {encomiendaAAsignar.ruta}. Cree uno en "Manifiestos de Carga".</p>}
           <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: '20px' }}>
-            <button type="button" disabled={asignando} onClick={() => setEncomiendaAAsignar(null)} style={{ padding: '10px 14px', backgroundColor: 'white', color: '#3F4254', border: '1px solid #E4E6EF', borderRadius: '4px', cursor: 'pointer' }}>Cancelar</button>
-            <button type="button" disabled={asignando || !manifiestoElegido} onClick={asignarAManifiesto} style={{ padding: '10px 14px', backgroundColor: '#D32F2F', color: 'white', border: 0, borderRadius: '4px', fontWeight: 600, cursor: asignando || !manifiestoElegido ? 'not-allowed' : 'pointer' }}>{asignando ? 'Asignando...' : 'Asignar'}</button>
+            <button type="button" disabled={asignando} onClick={() => setEncomiendaAAsignar(null)} style={{ padding: '10px 14px', backgroundColor: '#ffffff', color: '#350a06', border: '1px solid #d9c4c1', borderRadius: '4px', cursor: 'pointer' }}>Cancelar</button>
+            <button type="button" disabled={asignando || !manifiestoElegido} onClick={asignarAManifiesto} style={{ padding: '10px 14px', backgroundColor: '#350a06', color: '#ffffff', border: 0, borderRadius: '4px', fontWeight: 600, cursor: asignando || !manifiestoElegido ? 'not-allowed' : 'pointer' }}>{asignando ? 'Asignando...' : 'Asignar'}</button>
           </div>
         </section>
       </div>
@@ -2371,8 +2426,8 @@ export default function Dashboard() {
             </div>
             <p style={{ fontSize: '12px', color: '#777', lineHeight: 1.5 }}>Se emitirá el comprobante electrónico con serie correlativa y podrás imprimirlo de inmediato.</p>
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: '20px' }}>
-              <button type="button" disabled={pagoProcesando} onClick={() => setPagoSeleccionado(null)} style={{ padding: '10px 14px', backgroundColor: 'white', color: '#3F4254', border: '1px solid #E4E6EF', borderRadius: '4px', cursor: pagoProcesando ? 'not-allowed' : 'pointer' }}>Cancelar</button>
-              <button type="button" disabled={pagoProcesando} onClick={confirmarPago} style={{ padding: '10px 14px', backgroundColor: '#D32F2F', color: 'white', border: 0, borderRadius: '4px', fontWeight: 600, cursor: pagoProcesando ? 'wait' : 'pointer' }}>{pagoProcesando ? 'Procesando...' : 'Confirmar pago y emitir'}</button>
+              <button type="button" disabled={pagoProcesando} onClick={() => setPagoSeleccionado(null)} style={{ padding: '10px 14px', backgroundColor: '#ffffff', color: '#350a06', border: '1px solid #d9c4c1', borderRadius: '4px', cursor: pagoProcesando ? 'not-allowed' : 'pointer' }}>Cancelar</button>
+              <button type="button" disabled={pagoProcesando} onClick={confirmarPago} style={{ padding: '10px 14px', backgroundColor: '#350a06', color: '#ffffff', border: 0, borderRadius: '4px', fontWeight: 600, cursor: pagoProcesando ? 'wait' : 'pointer' }}>{pagoProcesando ? 'Procesando...' : 'Confirmar pago y emitir'}</button>
             </div>
           </section>
         </div>
@@ -2390,16 +2445,16 @@ export default function Dashboard() {
           onClick={event => event.stopPropagation()}
           style={{ width: '100%', maxWidth: '520px', backgroundColor: 'white', borderRadius: '10px', padding: '28px', boxShadow: '0 16px 48px rgba(0,0,0,0.24)', color: '#3F4254' }}
         >
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'start', borderBottom: '2px solid #1E1E2D', paddingBottom: '14px', marginBottom: '16px' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'start', borderBottom: '2px solid #350a06', paddingBottom: '14px', marginBottom: '16px' }}>
             <div>
-              <div style={{ fontWeight: 800, fontSize: '18px', color: '#1E1E2D' }}>PERUBUS CARGO S.A.C.</div>
+              <div style={{ fontWeight: 800, fontSize: '18px', color: '#350a06' }}>PERUBUS CARGO S.A.C.</div>
               <div style={{ fontSize: '12px', color: '#6B7280' }}>RUC: 20100070970 · Av. México 333, La Victoria, Lima</div>
             </div>
-            <div style={{ border: '1px solid #D32F2F', borderRadius: '6px', padding: '8px 12px', textAlign: 'center' }}>
-              <div style={{ fontSize: '11px', fontWeight: 800, color: '#D32F2F' }}>
+            <div style={{ border: '1px solid #350a06', borderRadius: '6px', padding: '8px 12px', textAlign: 'center' }}>
+              <div style={{ fontSize: '11px', fontWeight: 800, color: '#350a06' }}>
                 {comprobanteVista.tipoComprobante === 'FACTURA' ? 'FACTURA ELECTRÓNICA' : 'BOLETA DE VENTA ELECTRÓNICA'}
               </div>
-              <div style={{ fontSize: '15px', fontWeight: 800, fontFamily: 'monospace', color: '#1E1E2D' }}>
+              <div style={{ fontSize: '15px', fontWeight: 800, fontFamily: 'monospace', color: '#350a06' }}>
                 {comprobanteVista.numeroSerie}
               </div>
             </div>
@@ -2414,7 +2469,7 @@ export default function Dashboard() {
           </div>
 
           <div style={{ padding: '12px', backgroundColor: '#F8F9FA', borderRadius: '8px', border: '1px solid #E4E6EF', marginBottom: '16px', fontSize: '13px' }}>
-            <div style={{ fontWeight: 700, marginBottom: '6px', color: '#1E1E2D' }}>Detalle del servicio</div>
+            <div style={{ fontWeight: 700, marginBottom: '6px', color: '#350a06' }}>Detalle del servicio</div>
             <div style={{ display: 'flex', justifyContent: 'space-between' }}>
               <span>Servicio de transporte de encomienda: {comprobanteVista.descripcionEncomienda || 'Carga general'} ({comprobanteVista.pesoTotal ?? '—'} Kg)</span>
               <strong>S/ {Number(comprobanteVista.montoSubtotal || 0).toFixed(2)}</strong>
@@ -2424,7 +2479,7 @@ export default function Dashboard() {
           <div style={{ display: 'grid', gap: '6px', borderTop: '1px solid #E4E6EF', paddingTop: '12px', fontSize: '14px' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between' }}><span>Op. Gravada (Subtotal)</span><strong>S/ {Number(comprobanteVista.montoSubtotal || 0).toFixed(2)}</strong></div>
             <div style={{ display: 'flex', justifyContent: 'space-between' }}><span>IGV (18%)</span><strong>S/ {Number(comprobanteVista.montoIgv || 0).toFixed(2)}</strong></div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '18px', color: '#D32F2F', marginTop: '4px' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '18px', color: '#350a06', marginTop: '4px' }}>
               <strong>IMPORTE TOTAL</strong>
               <strong>S/ {Number(comprobanteVista.montoTotal || 0).toFixed(2)}</strong>
             </div>
@@ -2682,7 +2737,7 @@ export default function Dashboard() {
                   const enTransito = (item.estadoLogistico || '').toLowerCase() === 'en tránsito';
                   return (
                     <tr key={item.codigoTracking} style={trStyle}>
-                      <td style={{ ...tdStyle, fontWeight: 700, color: '#D32F2F' }}>{item.codigoTracking}</td>
+                      <td style={{ ...tdStyle, fontWeight: 700, color: '#350a06' }}>{item.codigoTracking}</td>
                       <td style={tdStyle}>{item.descripcion || '—'}</td>
                       <td style={tdStyle}>{item.destinatario || '—'}</td>
                       <td style={tdStyle}>{Number(item.peso || 0).toFixed(2)} Kg</td>
@@ -2693,7 +2748,7 @@ export default function Dashboard() {
                             type="button"
                             disabled={retirandoTracking === item.codigoTracking}
                             onClick={() => void retirarEncomiendaDeManifiesto(item.codigoTracking, manifiestoDetalle.idManifiesto)}
-                            style={{ padding: '6px 10px', backgroundColor: '#FDECEC', color: '#B42318', border: '1px solid #F5C2C0', borderRadius: '4px', fontSize: '12px', cursor: 'pointer' }}
+                            style={{ padding: '6px 10px', backgroundColor: '#350a06', color: '#ffffff', border: '1px solid #350a06', borderRadius: '4px', fontSize: '12px', cursor: 'pointer' }}
                           >
                             {retirandoTracking === item.codigoTracking ? 'Retirando...' : 'Retirar del bus'}
                           </button>
@@ -2840,24 +2895,24 @@ function etiquetaEstadoSolicitudAdmin(estado: string) {
 
 // === ESTILOS REUTILIZABLES (Diseño Clean) ===
 const obtenerEstiloMenu = (activo: boolean) => ({
-  padding: '12px 15px', backgroundColor: activo ? '#2B2B40' : 'transparent', color: activo ? 'white' : '#A2A3B7', border: 'none', textAlign: 'left' as const, cursor: 'pointer', borderRadius: '6px', fontSize: '14px', transition: '0.2s', fontWeight: activo ? '600' : '400'
+  padding: '12px 15px', backgroundColor: activo ? '#F8E8EB' : 'transparent', color: activo ? '#7B1F2D' : '#61434B', border: 'none', textAlign: 'left' as const, cursor: 'pointer', borderRadius: '6px', fontSize: '14px', transition: '0.2s', fontWeight: activo ? '600' : '400'
 });
 const ETIQUETAS_CUENTA: Record<string, { texto: string; fondo: string; color: string }> = {
   SIN_CUENTA: { texto: 'Sin cuenta', fondo: '#F3F6F9', color: '#6B7280' },
   CLAVE_TEMPORAL: { texto: 'Clave temporal', fondo: '#FFF4E5', color: '#B26A00' },
   ACTIVA: { texto: 'Activa', fondo: '#E8F5E9', color: '#2E7D32' },
-  BLOQUEADA: { texto: 'Bloqueada', fondo: '#FDECEC', color: '#B42318' },
+  BLOQUEADA: { texto: 'Bloqueada', fondo: '#f4e9e8', color: '#350a06' },
 };
-const btnMini = { padding: '6px 12px', backgroundColor: '#F3F6F9', color: '#3F4254', border: '1px solid #E4E6EF', borderRadius: '4px', fontSize: '12px', cursor: 'pointer' };
+const btnMini = { padding: '6px 12px', backgroundColor: '#350a06', color: '#ffffff', border: '1px solid #350a06', borderRadius: '4px', fontSize: '12px', cursor: 'pointer', fontWeight: '600' };
 const badgeCuenta = (estado?: string) => {
   const e = ETIQUETAS_CUENTA[estado || 'SIN_CUENTA'] || ETIQUETAS_CUENTA.SIN_CUENTA;
   return <span style={{ backgroundColor: e.fondo, color: e.color, padding: '4px 8px', borderRadius: '4px', fontSize: '12px', whiteSpace: 'nowrap' }}>{e.texto}</span>;
 };
 const labelStyle = { display: 'block', marginBottom: '8px', fontSize: '13px', fontWeight: '600', color: '#3F4254' };
 const inputStyle = { width: '100%', padding: '12px 15px', border: '1px solid #E4E6EF', borderRadius: '6px', boxSizing: 'border-box' as const, fontSize: '14px', backgroundColor: '#ffffff', color: '#3F4254', outline: 'none', transition: 'border-color 0.15s ease-in-out' };
-const btnPrimary = { padding: '14px', backgroundColor: '#D32F2F', color: 'white', border: 'none', borderRadius: '6px', cursor: 'pointer', fontWeight: '600', fontSize: '15px', transition: 'background-color 0.3s' };
-const btnSecondary = { padding: '12px 20px', backgroundColor: '#1E1E2D', color: 'white', border: 'none', borderRadius: '6px', cursor: 'pointer', fontWeight: '600' };
-const btnLight = { padding: '12px 20px', backgroundColor: '#F4F6F8', color: '#D32F2F', border: '1px solid #E4E6EF', borderRadius: '6px', cursor: 'pointer', fontWeight: '600' };
+const btnPrimary = { padding: '14px', backgroundColor: '#350a06', color: '#ffffff', border: '1px solid #350a06', borderRadius: '6px', cursor: 'pointer', fontWeight: '600', fontSize: '15px', transition: 'background-color 0.2s, color 0.2s, border-color 0.2s' };
+const btnSecondary = { padding: '12px 20px', backgroundColor: '#350a06', color: '#ffffff', border: '1px solid #350a06', borderRadius: '6px', cursor: 'pointer', fontWeight: '600', transition: 'background-color 0.2s, color 0.2s, border-color 0.2s' };
+const btnLight = { padding: '12px 20px', backgroundColor: '#ffffff', color: '#350a06', border: '1px solid #d9c4c1', borderRadius: '6px', cursor: 'pointer', fontWeight: '600', transition: 'background-color 0.2s, color 0.2s, border-color 0.2s' };
 const tableStyle = { width: '100%', borderCollapse: 'collapse' as const, marginTop: '10px' };
 const thStyle = { textAlign: 'left' as const, padding: '15px', backgroundColor: '#F8F9FA', color: '#B5B5C3', fontSize: '12px', textTransform: 'uppercase' as const, letterSpacing: '1px', borderBottom: '1px solid #E4E6EF' };
 const tdStyle = { padding: '15px', borderBottom: '1px dashed #E4E6EF', color: '#3F4254', fontSize: '14px' };

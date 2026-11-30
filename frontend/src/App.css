@@ -48,7 +48,7 @@
 	.ticket-impresion h1 {
 		font-size: 20px;
 		margin: 0 0 4px;
-		color: #102b50;
+		color: #350a06;
 	}
 
 	.ticket-titulo {
@@ -91,7 +91,7 @@
 		justify-content: space-between;
 		align-items: flex-start;
 		gap: 16px;
-		border-bottom: 2px solid #102b50;
+		border-bottom: 2px solid #350a06;
 		padding-bottom: 12px;
 		margin-bottom: 14px;
 	}
@@ -100,7 +100,7 @@
 		font-size: 20px;
 		font-weight: 800;
 		margin: 0 0 4px;
-		color: #102b50;
+		color: #350a06;
 	}
 
 	.comprobante-empresa p {
@@ -110,7 +110,7 @@
 	}
 
 	.comprobante-recuadro-sunat {
-		border: 2px solid #d32f2f;
+		border: 2px solid #350a06;
 		border-radius: 6px;
 		padding: 10px 16px;
 		text-align: center;
@@ -126,7 +126,7 @@
 	.comprobante-recuadro-sunat .tipo {
 		font-weight: 800;
 		font-size: 13px;
-		color: #d32f2f;
+		color: #350a06;
 		margin: 4px 0;
 	}
 
@@ -134,7 +134,7 @@
 		font-weight: 800;
 		font-size: 15px;
 		font-family: monospace;
-		color: #102b50;
+		color: #350a06;
 	}
 
 	.comprobante-grid-datos {

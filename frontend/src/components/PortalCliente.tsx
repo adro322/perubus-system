@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import axios from 'axios';
+import { API_BASE_URL } from '../apiConfig';
 import './PortalCliente.css';
 import { etiquetaEstadoEncomienda } from './estadoEncomienda';
 import ConfirmacionModal from './ConfirmacionModal';
@@ -92,7 +93,7 @@ type VerificacionDoc =
   | { estado: 'error'; mensaje: string };
 
 const api = axios.create({
-  baseURL: 'http://localhost:8080/api/portal',
+  baseURL: `${API_BASE_URL}/api/portal`,
   withCredentials: true,
 });
 
@@ -952,13 +953,13 @@ export default function PortalCliente() {
               onClick={(e) => e.stopPropagation()}
               style={{ width: '100%', maxWidth: '500px', backgroundColor: 'white', borderRadius: '12px', padding: '26px', color: '#1b2e49', boxShadow: '0 20px 60px rgba(0,0,0,0.3)' }}
             >
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'start', borderBottom: '2px solid #102b50', paddingBottom: '12px', marginBottom: '14px' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'start', borderBottom: '2px solid #350a06', paddingBottom: '12px', marginBottom: '14px' }}>
                 <div>
-                  <strong style={{ fontSize: '17px', color: '#102b50' }}>PERUBUS CARGO S.A.C.</strong>
+                  <strong style={{ fontSize: '17px', color: '#350a06' }}>PERUBUS CARGO S.A.C.</strong>
                   <div style={{ fontSize: '12px', color: '#647895' }}>RUC: 20100070970</div>
                 </div>
-                <div style={{ border: '1px solid #d71935', borderRadius: '6px', padding: '6px 10px', textAlign: 'center' }}>
-                  <div style={{ fontSize: '10px', fontWeight: 800, color: '#d71935' }}>
+                <div style={{ border: '1px solid #350a06', borderRadius: '6px', padding: '6px 10px', textAlign: 'center' }}>
+                  <div style={{ fontSize: '10px', fontWeight: 800, color: '#350a06' }}>
                     {comprobantePortal.tipoComprobante === 'FACTURA' ? 'FACTURA ELECTRÓNICA' : 'BOLETA DE VENTA ELECTRÓNICA'}
                   </div>
                   <div style={{ fontSize: '14px', fontWeight: 800, fontFamily: 'monospace' }}>{comprobantePortal.numeroSerie}</div>
@@ -972,7 +973,7 @@ export default function PortalCliente() {
               <div style={{ borderTop: '1px solid #e1e8f1', paddingTop: '10px', display: 'grid', gap: '6px', fontSize: '14px' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between' }}><span>Op. Gravada (Subtotal)</span><strong>S/ {Number(comprobantePortal.montoSubtotal || 0).toFixed(2)}</strong></div>
                 <div style={{ display: 'flex', justifyContent: 'space-between' }}><span>IGV (18%)</span><strong>S/ {Number(comprobantePortal.montoIgv || 0).toFixed(2)}</strong></div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '17px', color: '#d71935' }}><strong>Importe Total</strong><strong>S/ {Number(comprobantePortal.montoTotal || 0).toFixed(2)}</strong></div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '17px', color: '#350a06' }}><strong>Importe Total</strong><strong>S/ {Number(comprobantePortal.montoTotal || 0).toFixed(2)}</strong></div>
               </div>
               <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: '18px' }}>
                 <button type="button" className="portal-refresh" onClick={() => setComprobantePortal(null)}>Cerrar</button>

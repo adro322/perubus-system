@@ -19,7 +19,7 @@ export default function Login() {
 
     try {
       const res = await axios.post(
-        'http://localhost:8080/api/usuarios/login',
+        '/api/usuarios/login',
         { username, password },
         { withCredentials: true }
       );

@@ -40,19 +40,25 @@
   margin: 3px 0 0;
   font-size: 18px;
   font-weight: 800;
-  color: #102b50;
+  color: #350a06;
 }
 
 .etiqueta-modal-cerrar {
   width: 34px;
   height: 34px;
-  border: 0;
+  border: 1px solid #d9c4c1;
   border-radius: 50%;
-  background: #f3f6fb;
-  color: #4d5d72;
+  background: #f4e9e8;
+  color: #350a06;
   font-size: 22px;
   line-height: 30px;
   cursor: pointer;
+}
+
+.etiqueta-modal-cerrar:hover {
+  border-color: #350a06;
+  background: #350a06;
+  color: #ffffff;
 }
 
 .etiqueta-modal-preview {
@@ -92,7 +98,7 @@
   font-size: 15px;
   font-weight: 900;
   letter-spacing: 0.4px;
-  color: #102b50;
+  color: #350a06;
 }
 
 .etiqueta-subtitulo {
@@ -109,14 +115,14 @@
   gap: 4px;
   padding: 5px 8px;
   border-radius: 4px;
-  background: #102b50;
+  background: #350a06;
   color: #ffffff;
   font-size: 11px;
   font-weight: 800;
 }
 
 .etiqueta-flecha {
-  color: #ff6b7d;
+  color: #a8736d;
 }
 
 .etiqueta-qr-box {
@@ -143,7 +149,7 @@
 }
 
 .etiqueta-qr-error {
-  color: #b91c1c;
+  color: #350a06;
 }
 
 .etiqueta-tracking-code {
@@ -215,24 +221,36 @@
 
 .btn-etiqueta-secundario {
   padding: 10px 16px;
-  border: 1px solid #d8e2ef;
+  border: 1px solid #d9c4c1;
   border-radius: 8px;
   background: #ffffff;
-  color: #344b6a;
+  color: #350a06;
   font-size: 13px;
   font-weight: 700;
   cursor: pointer;
 }
 
+.btn-etiqueta-secundario:hover:not(:disabled) {
+  border-color: #350a06;
+  background: #350a06;
+  color: #ffffff;
+}
+
 .btn-etiqueta-imprimir {
   padding: 10px 18px;
-  border: 0;
+  border: 1px solid #350a06;
   border-radius: 8px;
-  background: #d71935;
+  background: #350a06;
   color: #ffffff;
   font-size: 13px;
   font-weight: 700;
   cursor: pointer;
+}
+
+.btn-etiqueta-imprimir:hover:not(:disabled) {
+  border-color: #350a06;
+  background: #ffffff;
+  color: #350a06;
 }
 
 .etiqueta-qr-impresion {
