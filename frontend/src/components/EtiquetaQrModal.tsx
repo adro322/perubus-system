@@ -25,7 +25,7 @@ export default function EtiquetaQrModal({ encomienda, onCerrar }: EtiquetaQrModa
       setErrorQr('');
       try {
         const res = await axios.get(
-          `http://localhost:8080/api/encomiendas/${encodeURIComponent(tracking)}/qr`,
+          `/api/encomiendas/${encodeURIComponent(tracking)}/qr`,
           { responseType: 'blob', withCredentials: true }
         );
         if (cancelado) return;

@@ -76,19 +76,39 @@
 }
 
 .confirmation-cancel {
-  background: #fff;
-  color: #3f4254;
+  border-color: #d9c4c1 !important;
+  background: #ffffff;
+  color: #350a06;
+}
+
+.confirmation-cancel:hover:not(:disabled) {
+  border-color: #350a06 !important;
+  background: #350a06;
+  color: #ffffff;
 }
 
 .confirmation-submit {
-  border-color: #d32f2f !important;
-  background: #d32f2f;
-  color: #fff;
+  border-color: #350a06 !important;
+  background: #350a06;
+  color: #ffffff;
+}
+
+.confirmation-submit:hover:not(:disabled) {
+  border-color: #350a06 !important;
+  background: #ffffff;
+  color: #350a06;
 }
 
 .confirmation-submit-danger {
-  border-color: #a4162b !important;
-  background: #a4162b;
+  border-color: #170000 !important;
+  background: #170000;
+  color: #ffffff;
+}
+
+.confirmation-submit-danger:hover:not(:disabled) {
+  border-color: #170000 !important;
+  background: #ffffff;
+  color: #170000;
 }
 
 .confirmation-actions button:disabled {

@@ -3,20 +3,23 @@
 
 :root {
   font-family: 'Inter', 'Segoe UI', Arial, sans-serif;
-  color: #202b3c;
-  background: #f3f6fb;
+  color: #352326;
+  background: #f4edec;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 
-  --color-primary: #173b67;
-  --color-primary-hover: #102d50;
-  --color-accent: #d32f2f;
-  --color-background: #f3f6fb;
-  --color-border: #e1e7ef;
-  --color-text: #202b3c;
-  --color-muted: #718096;
+  --brand-wine: #350a06;
+  --brand-wine-dark: #170000;
+  --brand-wine-soft: #f4e9e8;
+  --color-primary: var(--brand-wine);
+  --color-primary-hover: var(--brand-wine-dark);
+  --color-accent: var(--brand-wine);
+  --color-background: #f4edec;
+  --color-border: #e6d5d3;
+  --color-text: #352326;
+  --color-muted: #806d6d;
 }
 
 * {
@@ -55,10 +58,6 @@ button {
     transform 0.2s ease;
 }
 
-button:not(:disabled):hover {
-  filter: brightness(0.96);
-}
-
 button:not(:disabled):active {
   transform: translateY(1px);
 }
@@ -78,15 +77,15 @@ select:focus-visible,
 textarea:focus-visible,
 button:focus-visible,
 a:focus-visible {
-  outline: 3px solid rgba(49, 130, 206, 0.35);
+  outline: 3px solid rgba(53, 10, 6, 0.28);
   outline-offset: 2px;
 }
 
 input:focus,
 select:focus,
 textarea:focus {
-  border-color: #4385c5 !important;
-  box-shadow: 0 0 0 3px rgba(67, 133, 197, 0.12);
+  border-color: var(--brand-wine) !important;
+  box-shadow: 0 0 0 3px rgba(53, 10, 6, 0.1);
 }
 
 a {
@@ -98,12 +97,12 @@ table {
 }
 
 tbody tr:hover {
-  background-color: #f5f8fc;
+  background-color: #f8efee;
 }
 
 ::selection {
-  background: #dbeafe;
-  color: #173b67;
+  background: #e9d8d6;
+  color: var(--brand-wine-dark);
 }
 
 @media (prefers-reduced-motion: reduce) {

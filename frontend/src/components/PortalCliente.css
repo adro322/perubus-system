@@ -571,8 +571,8 @@
 }
 
 .progress-stop.active i {
-  border-color: #d71935;
-  background: #fff;
+  border-color: #350a06;
+  background: #350a06;
 }
 
 .progress-stop small {
@@ -736,6 +736,182 @@
   .shipment-details {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+}
+
+.portal-page {
+  background: #170000;
+  color: #352326;
+}
+
+.portal-header {
+  border-color: #6c3936;
+  background: #fff;
+}
+
+.portal-brand,
+.portal-brand strong,
+.portal-auth-card h2,
+.portal-auth-tabs button.active,
+.portal-back-link:hover,
+.portal-empty h2,
+.shipment-heading h2,
+.shipment-requests h3,
+.shipment-parcels h3,
+.shipment-progress-heading h3,
+.shipment-timeline h3,
+.portal-doc-check strong {
+  color: #350a06;
+}
+
+.portal-brand-mark,
+.portal-submit,
+.progress-track-fill,
+.progress-stop.active i,
+.timeline-dot,
+.truck-badge {
+  background-color: #350a06;
+}
+
+.portal-eyebrow {
+  color: #350a06;
+}
+
+.shipment-progress-heading strong {
+  color: #350a06;
+}
+
+.portal-brand-mark {
+  background: #350a06;
+}
+
+.portal-logout,
+.portal-refresh,
+.portal-back-link,
+.shipment-requests li button,
+.shipment-request-actions button {
+  color: #350a06;
+}
+
+.portal-auth-intro h1,
+.portal-heading h1 {
+  color: #fff;
+}
+
+.portal-auth-intro > p,
+.portal-heading > p,
+.portal-assurance,
+.portal-loading {
+  color: #e6d5d3;
+}
+
+.portal-eyebrow {
+  color: #e1c4c0;
+}
+
+.portal-auth-card,
+.portal-empty,
+.portal-shipment {
+  border-color: #e6d5d3;
+  background: #fff;
+  box-shadow: 0 18px 55px rgba(23, 0, 0, 0.18);
+}
+
+.portal-auth-tabs,
+.portal-doc-check,
+.portal-requests,
+.shipment-requests,
+.shipment-parcels {
+  background: #f4e9e8;
+}
+
+.portal-auth-tabs button.active {
+  box-shadow: 0 2px 6px rgba(23, 0, 0, 0.12);
+}
+
+.portal-submit {
+  background: #350a06;
+}
+
+.portal-submit:hover:not(:disabled) {
+  background: #170000;
+}
+
+.portal-refresh {
+  border-color: #e6d5d3;
+}
+
+.portal-alert-error,
+.portal-alert-success {
+  background: #f4e9e8;
+  color: #350a06;
+}
+
+.portal-empty-icon,
+.shipment-route-chip {
+  background: #f4e9e8;
+  color: #350a06;
+}
+
+.portal-hero-banner {
+  background: linear-gradient(135deg, #170000 0%, #350a06 100%);
+}
+
+.portal-eyebrow-light {
+  color: #e1c4c0;
+}
+
+.portal-hero-inner p {
+  color: #f0dfdc;
+}
+
+.portal-hero-inner .portal-refresh {
+  color: #fff;
+}
+
+.portal-hero-inner .portal-refresh:hover {
+  background: rgba(255, 255, 255, 0.2);
+}
+
+.shipment-tab-btn:hover,
+.shipment-tab-btn.active {
+  color: #350a06;
+}
+
+.shipment-tab-btn.active {
+  border-bottom-color: #350a06;
+}
+
+.shipment-tab-btn:focus-visible {
+  outline-color: #9c625c;
+}
+
+.progress-track-fill,
+.progress-stop.active i {
+  background-color: #350a06;
+}
+
+.truck-badge {
+  background: #350a06;
+}
+
+.shipment-timeline .timeline-dot {
+  border-color: #350a06;
+}
+
+.shipment-eta {
+  border-color: #e6d5d3;
+  background: #f4e9e8;
+}
+
+.shipment-eta strong,
+.eta-icon,
+.shipment-requests li button {
+  color: #350a06;
+}
+
+.shipment-request-actions .request-cancel {
+  border-color: #6c3936;
+  color: #350a06;
 }
 
 @media (max-width: 480px) {
@@ -1041,4 +1217,144 @@
   font: inherit;
   font-size: 12px;
   font-weight: 700;
+}
+
+.portal-hero-banner {
+  background: linear-gradient(135deg, #170000 0%, #350a06 100%);
+}
+
+.portal-hero-inner p {
+  color: #f0dfdc;
+}
+
+.portal-eyebrow-light {
+  color: #e1c4c0;
+}
+
+.shipment-route-chip {
+  background: #f4e9e8;
+  color: #350a06;
+}
+
+.shipment-tab-btn:hover,
+.shipment-tab-btn.active {
+  color: #350a06;
+}
+
+.shipment-tab-btn.active {
+  border-bottom-color: #350a06;
+}
+
+.truck-badge,
+.truck-arrived .truck-badge {
+  background: #350a06;
+}
+
+.portal-doc-check,
+.portal-doc-check-ok,
+.portal-doc-check-warn {
+  border-color: #6c3936;
+  background: #f4e9e8;
+  color: #350a06;
+}
+
+.portal-doc-check button {
+  border-color: #6c3936;
+  background: #ffffff;
+  color: #350a06;
+}
+
+.portal-doc-check button:hover:not(:disabled) {
+  border-color: #350a06;
+  background: #350a06;
+  color: #ffffff;
+}
+
+.portal-doc-check strong {
+  color: #350a06;
+}
+
+/* Contraste y hover consistente en todos los botones del portal */
+.portal-logout {
+  padding: 6px 12px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: #350a06;
+}
+
+.portal-logout:hover:not(:disabled) {
+  border-color: #350a06;
+  background: #350a06;
+  color: #ffffff;
+}
+
+.portal-refresh {
+  border: 1px solid #d9c4c1;
+  background: #ffffff;
+  color: #350a06;
+}
+
+.portal-refresh:hover:not(:disabled) {
+  border-color: #350a06;
+  background: #350a06;
+  color: #ffffff;
+}
+
+.portal-hero-inner .portal-refresh {
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  background: rgba(255, 255, 255, 0.12);
+  color: #ffffff;
+}
+
+.portal-hero-inner .portal-refresh:hover:not(:disabled) {
+  border-color: #ffffff;
+  background: #ffffff;
+  color: #350a06;
+}
+
+.portal-submit {
+  border: 1px solid #350a06;
+  background: #350a06;
+  color: #ffffff;
+}
+
+.portal-submit:hover:not(:disabled) {
+  border-color: #170000;
+  background: #170000;
+  color: #ffffff;
+}
+
+.portal-auth-tabs button {
+  color: #61434b;
+}
+
+.portal-auth-tabs button:hover:not(.active) {
+  background: #350a06;
+  color: #ffffff;
+}
+
+.portal-auth-tabs button.active {
+  background: #ffffff;
+  color: #350a06;
+}
+
+.shipment-request-actions button,
+.shipment-requests li button {
+  border: 1px solid #6c3936;
+  background: #ffffff;
+  color: #350a06;
+}
+
+.shipment-request-actions button:hover:not(:disabled),
+.shipment-requests li button:hover:not(:disabled),
+.shipment-request-actions .request-cancel:hover:not(:disabled) {
+  border-color: #350a06;
+  background: #350a06;
+  color: #ffffff;
+}
+
+.shipment-tab-btn:hover {
+  background: #f4e9e8;
+  color: #350a06;
 }
