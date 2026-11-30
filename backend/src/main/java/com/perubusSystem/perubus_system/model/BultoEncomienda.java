@@ -3,6 +3,8 @@ package com.perubusSystem.perubus_system.model;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 import java.time.LocalDateTime;
 
@@ -23,7 +25,8 @@ public class BultoEncomienda {
     @Column(length = 250, nullable = false)
     private String descripcion;
 
-    @Column(nullable = false, columnDefinition = "DECIMAL(10,2)")
+    @JdbcTypeCode(SqlTypes.NUMERIC)
+    @Column(nullable = false, precision = 10, scale = 2)
     private Double peso;
 
     @Column(nullable = false)

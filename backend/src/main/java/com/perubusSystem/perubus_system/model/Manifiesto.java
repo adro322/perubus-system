@@ -3,6 +3,8 @@ package com.perubusSystem.perubus_system.model;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 import java.time.LocalDate;
 
 @Entity
@@ -24,11 +26,13 @@ public class Manifiesto {
     private LocalDate fechaViaje;
 
     // --- NUEVO CAMPO ---
-    @Column(columnDefinition = "DECIMAL(10,2)")
+    @JdbcTypeCode(SqlTypes.NUMERIC)
+    @Column(precision = 10, scale = 2)
     private Double pesoTotalCarga;
 
     // Capacidad de la bodega del bus (RF-07: validar peso total vs capacidad)
-    @Column(columnDefinition = "DECIMAL(10,2)")
+    @JdbcTypeCode(SqlTypes.NUMERIC)
+    @Column(precision = 10, scale = 2)
     private Double capacidadKg;
 
     public Manifiesto() {

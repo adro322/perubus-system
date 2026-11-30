@@ -3,6 +3,8 @@ package com.perubusSystem.perubus_system.model;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 import java.time.LocalDateTime;
 
@@ -19,10 +21,12 @@ public class Encomienda {
     @Column(length = 50, unique = true, nullable = false)
     private String codigoTracking;
 
-    @Column(columnDefinition = "DECIMAL(10,2)", nullable = false)
+    @JdbcTypeCode(SqlTypes.NUMERIC)
+    @Column(precision = 10, scale = 2, nullable = false)
     private Double peso;
 
-    @Column(name = "peso_original", columnDefinition = "DECIMAL(10,2)")
+    @JdbcTypeCode(SqlTypes.NUMERIC)
+    @Column(name = "peso_original", precision = 10, scale = 2)
     private Double pesoOriginal;
 
     @Column(name = "estado", columnDefinition = "TEXT", nullable = false)
@@ -32,7 +36,8 @@ public class Encomienda {
     @Column(columnDefinition = "TEXT")
     private String descripcion;
 
-    @Column(columnDefinition = "DECIMAL(10,2)", nullable = false)
+    @JdbcTypeCode(SqlTypes.NUMERIC)
+    @Column(precision = 10, scale = 2, nullable = false)
     private Double tarifaBase;
 
     @Column(length = 50)
