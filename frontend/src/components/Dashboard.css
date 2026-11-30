@@ -2,14 +2,14 @@
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
 
 :root {
-  --dash-navy: #102b50;
-  --dash-navy-dark: #091d36;
-  --dash-red: #d71935;
-  --dash-red-hover: #b9102a;
-  --dash-bg: #f3f6fb;
-  --dash-border: #e1e8f1;
-  --dash-text: #1b2e49;
-  --dash-muted: #75849a;
+  --dash-navy: #350a06;
+  --dash-navy-dark: #170000;
+  --dash-red: #350a06;
+  --dash-red-hover: #170000;
+  --dash-bg: #170000;
+  --dash-border: #e6d5d3;
+  --dash-text: #352326;
+  --dash-muted: #806d6d;
   --dash-white: #ffffff;
 }
 
@@ -38,20 +38,25 @@
   max-height: 100vh;
   overflow: hidden;
   flex-shrink: 0;
-  background: linear-gradient(
-    180deg,
-    var(--dash-navy-dark),
-    var(--dash-navy)
-  ) !important;
-  color: #d6e2f2 !important;
-  box-shadow: 5px 0 24px rgba(10, 29, 54, 0.08);
+  background: #fff !important;
+  color: #61434b !important;
+  border-right: 1px solid var(--dash-border);
+  box-shadow: 5px 0 24px rgba(80, 18, 30, 0.06);
   z-index: 2;
 }
 
 .app-shell > div:first-child > div:first-child {
   padding: 14px 12px 10px !important;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  border-bottom: 1px solid var(--dash-border);
   flex-shrink: 0;
+}
+
+.app-shell > div:first-child > div:nth-last-child(2) {
+  color: #806d6d !important;
+}
+
+.app-shell > div:first-child > div:nth-last-child(2) strong {
+  color: #350a06 !important;
 }
 
 .app-shell > div:first-child img {
@@ -59,6 +64,8 @@
   max-height: 72px;
   object-fit: contain;
   padding: 6px !important;
+  border-radius: 8px;
+  background: #fff;
 }
 
 .app-shell > div:first-child > div:nth-child(2) {
@@ -69,7 +76,7 @@
 }
 
 .app-shell > div:first-child > div:nth-child(2) > div {
-  color: #8fa9c9 !important;
+  color: #7a4742 !important;
   font-size: 10px !important;
   font-weight: 800;
   letter-spacing: 1.8px !important;
@@ -94,8 +101,8 @@
   text-align: left;
   font-size: 12px !important;
   font-weight: 600 !important;
-  color: #c4d3e6 !important;
-  background: transparent !important;
+  color: #61434b;
+  background: transparent;
   transition: background 0.2s, border-color 0.2s, color 0.2s;
 }
 
@@ -107,7 +114,7 @@
   justify-content: center;
   padding: 0 6px;
   border-radius: 999px;
-  background: #d71935;
+  background: #350a06;
   color: white;
   font-size: 11px;
   font-weight: 800;
@@ -128,16 +135,21 @@
   border: 0;
   border-bottom: 2px solid transparent;
   background: transparent;
-  color: #647895;
+  color: #61434b;
   cursor: pointer;
   font: inherit;
   font-size: 13px;
   font-weight: 700;
 }
 
+.notification-tab:hover {
+  background: #f4e9e8;
+  color: #350a06;
+}
+
 .notification-tab.active {
-  border-bottom-color: #d71935;
-  color: #102b50;
+  border-bottom-color: #350a06;
+  color: var(--dash-navy);
 }
 
 .notification-tab span {
@@ -181,7 +193,7 @@
 }
 
 .notification-card-heading strong {
-  color: #102b50;
+  color: var(--dash-navy);
 }
 
 .notification-card-heading span {
@@ -204,8 +216,13 @@
 }
 
 .app-shell > div:first-child > div:nth-child(2) button:hover {
-  background: rgba(255, 255, 255, 0.08) !important;
-  color: #fff !important;
+  background: #350a06 !important;
+  color: #ffffff !important;
+}
+
+.app-shell > div:first-child > div:nth-child(2) button:hover .notification-badge {
+  background: #ffffff;
+  color: #350a06;
 }
 
 /* Botón de cierre de sesión */
@@ -213,16 +230,16 @@
 .app-shell > div:first-child > button:last-child {
   margin-top: auto;
   padding: 19px 22px !important;
-  background: rgba(0, 0, 0, 0.12) !important;
-  color: #ff8d9c !important;
-  border-top: 1px solid rgba(255, 255, 255, 0.1) !important;
+  background: #fff7f8 !important;
+  color: var(--dash-red) !important;
+  border-top: 1px solid var(--dash-border) !important;
   font-size: 12px !important;
   transition: background 0.2s, color 0.2s;
 }
 
 .app-shell > div:first-child > button:last-child:hover {
-  background: rgba(215, 25, 53, 0.17) !important;
-  color: #fff !important;
+  background: #350a06 !important;
+  color: #ffffff !important;
 }
 
 /* Área de trabajo */
@@ -233,7 +250,7 @@
   background:
     radial-gradient(
       ellipse at top right,
-      rgba(215, 225, 243, 0.38),
+      rgba(53, 10, 6, 0.48),
       transparent 35%
     ),
     var(--dash-bg) !important;
@@ -242,11 +259,11 @@
 /* Mensajes de confirmación */
 
 .app-shell > div:nth-child(2) > div:first-child:not(:has(> div)) {
-  border: 1px solid #bce8d0;
-  border-left: 4px solid #16a36a !important;
+  border: 1px solid #6c3936;
+  border-left: 4px solid var(--dash-red) !important;
   border-radius: 10px !important;
-  background: #edfbf4 !important;
-  color: #16734d !important;
+  background: #350a06 !important;
+  color: #fff6f4 !important;
   font-size: 13px;
   box-shadow: 0 5px 15px rgba(20, 100, 70, 0.04) !important;
 }
@@ -254,10 +271,10 @@
 /* Paneles y formularios principales */
 
 .app-shell > div:nth-child(2) > div {
-  border: 1px solid rgba(222, 230, 241, 0.9);
+  border: 1px solid rgba(234, 217, 220, 0.9);
   border-radius: 16px !important;
   background: #fff !important;
-  box-shadow: 0 10px 35px rgba(21, 45, 77, 0.055) !important;
+  box-shadow: 0 10px 35px rgba(23, 0, 0, 0.16) !important;
 }
 
 .app-shell h2 {
@@ -278,9 +295,21 @@
 .app-shell label {
   display: block;
   margin-bottom: 8px;
-  color: #344b6a !important;
+  color: #5e3941 !important;
   font-size: 12px !important;
   font-weight: 700 !important;
+}
+
+.app-shell .client-registration-form {
+  padding: 24px !important;
+  border: 1px solid var(--dash-border) !important;
+  border-radius: 12px;
+  background: #fff !important;
+  box-shadow: 0 8px 24px rgba(23, 0, 0, 0.08);
+}
+
+.app-shell input[type="checkbox"] {
+  accent-color: var(--dash-red);
 }
 
 .app-shell input,
@@ -290,10 +319,10 @@
   max-width: 100%;
   min-height: 44px;
   padding: 11px 13px !important;
-  border: 1px solid #d8e2ef !important;
+  border: 1px solid #e6d3d7 !important;
   border-radius: 8px !important;
   outline: none;
-  background: #f9fbfe !important;
+  background: #fffafb !important;
   color: var(--dash-text) !important;
   font-family: 'Inter', 'Segoe UI', Arial, sans-serif !important;
   font-size: 13px !important;
@@ -301,15 +330,15 @@
 }
 
 .app-shell input::placeholder {
-  color: #98a6ba;
+  color: #a48b91;
 }
 
 .app-shell input:focus,
 .app-shell select:focus,
 .app-shell textarea:focus {
-  border-color: #4a79b3 !important;
+  border-color: var(--dash-red) !important;
   background: #fff !important;
-  box-shadow: 0 0 0 4px rgba(55, 106, 169, 0.1) !important;
+  box-shadow: 0 0 0 4px rgba(150, 37, 56, 0.1) !important;
 }
 
 .app-shell input:disabled {
@@ -319,44 +348,127 @@
 
 /* Botones generales */
 
-.app-shell button {
+.app-shell button,
+[role="dialog"] button {
   font-family: 'Inter', 'Segoe UI', Arial, sans-serif;
   transition:
     background-color 0.2s,
+    color 0.2s,
     border-color 0.2s,
     box-shadow 0.2s,
     transform 0.2s;
 }
 
-.app-shell button:not(:disabled):hover {
-  filter: brightness(0.97);
-}
-
-.app-shell button:disabled {
+.app-shell button:disabled,
+[role="dialog"] button:disabled {
   opacity: 0.55;
   cursor: not-allowed !important;
 }
 
-.app-shell button:focus-visible {
-  outline: 3px solid rgba(60, 119, 187, 0.3);
+.app-shell button:focus-visible,
+[role="dialog"] button:focus-visible {
+  outline: 3px solid rgba(53, 10, 6, 0.25);
   outline-offset: 2px;
 }
 
-/* Botones de acciones: rojo y azul */
+/* Botones oscuros (guinda): fondo oscuro -> letra blanca; hover -> fondo blanco, letra oscura */
 
-.app-shell button[style*="background-color: rgb(211, 47, 47)"],
-.app-shell button[style*="background-color: rgb(211, 47, 47)"]:not(:disabled) {
+.app-shell button[style*="background-color: rgb(53, 10, 6)"]:not(:disabled),
+.app-shell button[style*="background-color: rgb(211, 47, 47)"]:not(:disabled),
+.app-shell button[style*="background-color: rgb(30, 30, 45)"]:not(:disabled),
+[role="dialog"] button[style*="background-color: rgb(53, 10, 6)"]:not(:disabled),
+[role="dialog"] button[style*="background-color: rgb(211, 47, 47)"]:not(:disabled),
+[role="dialog"] button[style*="background-color: rgb(30, 30, 45)"]:not(:disabled) {
+  background: var(--dash-red) !important;
+  border: 1px solid var(--dash-red) !important;
+  color: #ffffff !important;
   border-radius: 8px !important;
   font-weight: 700 !important;
 }
 
-.app-shell button[style*="background-color: rgb(30, 30, 45)"] {
-  background: var(--dash-navy) !important;
-  border-radius: 8px !important;
+.app-shell button[style*="background-color: rgb(53, 10, 6)"]:not(:disabled):hover,
+.app-shell button[style*="background-color: rgb(211, 47, 47)"]:not(:disabled):hover,
+.app-shell button[style*="background-color: rgb(30, 30, 45)"]:not(:disabled):hover,
+[role="dialog"] button[style*="background-color: rgb(53, 10, 6)"]:not(:disabled):hover,
+[role="dialog"] button[style*="background-color: rgb(211, 47, 47)"]:not(:disabled):hover,
+[role="dialog"] button[style*="background-color: rgb(30, 30, 45)"]:not(:disabled):hover {
+  background: #ffffff !important;
+  border-color: var(--dash-red) !important;
+  color: var(--dash-red) !important;
 }
 
-.app-shell button[style*="background-color: rgb(30, 30, 45)"]:hover {
-  background: #1d4778 !important;
+/* Botones claros/blancos: fondo claro -> letra oscura; hover -> fondo oscuro, letra blanca */
+
+.app-shell button[style*="background-color: rgb(255, 255, 255)"]:not(:disabled),
+.app-shell button[style*="background-color: white"]:not(:disabled),
+.app-shell button[style*="background-color: rgb(244, 246, 248)"]:not(:disabled),
+.app-shell button[style*="background-color: rgb(244, 233, 232)"]:not(:disabled),
+.app-shell button[style*="background-color: rgb(238, 242, 255)"]:not(:disabled),
+.app-shell button[style*="background-color: rgb(238, 243, 255)"]:not(:disabled),
+[role="dialog"] button[style*="background-color: rgb(255, 255, 255)"]:not(:disabled),
+[role="dialog"] button[style*="background-color: white"]:not(:disabled),
+[role="dialog"] button[style*="background-color: rgb(244, 246, 248)"]:not(:disabled),
+[role="dialog"] button[style*="background-color: rgb(244, 233, 232)"]:not(:disabled) {
+  border: 1px solid #d9c4c1 !important;
+  background: #ffffff !important;
+  color: var(--dash-red) !important;
+  border-radius: 8px !important;
+  font-weight: 700 !important;
+}
+
+.app-shell button[style*="background-color: rgb(255, 255, 255)"]:not(:disabled):hover,
+.app-shell button[style*="background-color: white"]:not(:disabled):hover,
+.app-shell button[style*="background-color: rgb(244, 246, 248)"]:not(:disabled):hover,
+.app-shell button[style*="background-color: rgb(244, 233, 232)"]:not(:disabled):hover,
+.app-shell button[style*="background-color: rgb(238, 242, 255)"]:not(:disabled):hover,
+.app-shell button[style*="background-color: rgb(238, 243, 255)"]:not(:disabled):hover,
+[role="dialog"] button[style*="background-color: rgb(255, 255, 255)"]:not(:disabled):hover,
+[role="dialog"] button[style*="background-color: white"]:not(:disabled):hover,
+[role="dialog"] button[style*="background-color: rgb(244, 246, 248)"]:not(:disabled):hover,
+[role="dialog"] button[style*="background-color: rgb(244, 233, 232)"]:not(:disabled):hover {
+  border-color: var(--dash-red) !important;
+  background: var(--dash-red) !important;
+  color: #ffffff !important;
+}
+
+/* Botón X de cierre transparente en modales */
+[role="dialog"] button[style*="background: transparent"]:not(:disabled),
+[role="dialog"] button[style*="background-color: transparent"]:not(:disabled) {
+  width: 34px;
+  height: 34px;
+  display: inline-grid;
+  place-items: center;
+  border-radius: 50% !important;
+  color: var(--dash-red) !important;
+}
+
+[role="dialog"] button[style*="background: transparent"]:not(:disabled):hover,
+[role="dialog"] button[style*="background-color: transparent"]:not(:disabled):hover {
+  background: var(--dash-red) !important;
+  color: #ffffff !important;
+}
+
+.app-shell :not(button)[style*="color: rgb(211, 47, 47)"],
+.app-shell :not(button)[style*="color: rgb(180, 35, 24)"],
+.app-shell :not(button)[style*="color: rgb(198, 40, 40)"] {
+  color: var(--dash-red) !important;
+}
+
+.app-shell :not(button)[style*="color: rgb(29, 78, 216)"],
+.app-shell :not(button)[style*="color: rgb(16, 43, 80)"],
+.app-shell :not(button)[style*="color: rgb(23, 59, 103)"] {
+  color: var(--dash-red) !important;
+}
+
+.app-shell [style*="border: 1px solid rgb(211, 47, 47)"] {
+  border-color: var(--dash-red) !important;
+}
+
+.app-shell [style*="border-left: 4px solid rgb(16, 43, 80)"],
+.app-shell [style*="border-left: 4px solid rgb(29, 78, 216)"],
+.app-shell [style*="border-left: 4px solid rgb(124, 58, 237)"],
+.app-shell [style*="border-left: 4px solid rgb(217, 119, 6)"] {
+  border-left-color: var(--dash-red) !important;
 }
 
 /* Bloques de identificación del remitente y destinatario */
@@ -367,8 +479,8 @@
 }
 
 .app-shell div[style*="background-color: rgb(248, 249, 250)"] {
-  background: #f5f8fd !important;
-  border-color: #e1e8f1 !important;
+  background: #fff7f8 !important;
+  border-color: var(--dash-border) !important;
   border-radius: 11px !important;
 }
 
@@ -379,7 +491,7 @@
 }
 
 .app-shell div[style*="border: 1px solid rgb(211, 47, 47)"] {
-  border-color: #d7e1ef !important;
+  border-color: var(--dash-red) !important;
   border-radius: 10px !important;
 }
 
@@ -390,16 +502,16 @@
   border-collapse: separate !important;
   border-spacing: 0;
   overflow: hidden;
-  border: 1px solid #e3eaf3;
+  border: 1px solid #d9c4c1;
   border-radius: 10px;
   background: #fff;
 }
 
 .app-shell th {
   padding: 15px 13px !important;
-  background: #f1f5fb !important;
-  color: #5e718d !important;
-  border-bottom: 1px solid #e0e8f2 !important;
+  background: #350a06 !important;
+  color: #fff !important;
+  border-bottom: 1px solid #6c3936 !important;
   font-size: 10px !important;
   font-weight: 800 !important;
   letter-spacing: 0.8px !important;
@@ -407,31 +519,141 @@
 
 .app-shell td {
   padding: 14px 13px !important;
-  border-bottom: 1px solid #edf1f6 !important;
-  color: #354963 !important;
+  border-bottom: 1px solid #e8dddb !important;
+  background: #fff !important;
+  color: #350a06 !important;
   font-size: 12px !important;
   overflow-wrap: anywhere;
 }
 
 .app-shell tbody tr {
+  background: #fff !important;
   transition: background 0.15s;
 }
 
-.app-shell tbody tr:hover {
-  background: #f5f8fd !important;
+.app-shell tbody tr:hover td {
+  background: #fff7f6 !important;
 }
 
 .app-shell tbody tr:last-child td {
   border-bottom: none !important;
 }
 
+.app-shell table button:not(:disabled),
+[role="dialog"] table button:not(:disabled) {
+  border: 1px solid #350a06 !important;
+  background: #350a06 !important;
+  color: #ffffff !important;
+  font-weight: 600 !important;
+}
+
+.app-shell table button:disabled,
+[role="dialog"] table button:disabled {
+  border: 1px solid #755956 !important;
+  background: #755956 !important;
+  color: #ffffff !important;
+  opacity: 0.75;
+}
+
+.app-shell table button:not(:disabled):hover,
+[role="dialog"] table button:not(:disabled):hover {
+  border-color: #350a06 !important;
+  background: #ffffff !important;
+  color: #350a06 !important;
+}
+
+.shipment-history-scroll {
+  width: 100%;
+  overflow-x: auto;
+  border-radius: 10px;
+  scrollbar-color: #8e554f #350a06;
+  scrollbar-width: thin;
+}
+
+.shipment-history-scroll--top {
+  min-height: 16px;
+  margin: 0 0 4px;
+  overflow-y: hidden;
+}
+
+.shipment-history-scroll--top > div {
+  height: 1px;
+}
+
+.shipment-history-scroll--top:focus-visible {
+  outline: 2px solid rgba(150, 37, 56, 0.35);
+  outline-offset: 2px;
+}
+
+.shipment-history-scroll::-webkit-scrollbar {
+  height: 12px;
+}
+
+.shipment-history-scroll::-webkit-scrollbar-track {
+  border-radius: 8px;
+  background: #350a06;
+}
+
+.shipment-history-scroll::-webkit-scrollbar-thumb {
+  border: 2px solid #350a06;
+  border-radius: 8px;
+  background: #8e554f;
+}
+
+.shipment-history-table {
+  min-width: 1120px;
+  table-layout: fixed;
+}
+
+.shipment-history-table th:nth-child(1) { width: 125px; }
+.shipment-history-table th:nth-child(2) { width: 175px; }
+.shipment-history-table th:nth-child(3) { width: 110px; }
+.shipment-history-table th:nth-child(4) { width: 80px; }
+.shipment-history-table th:nth-child(5) { width: 165px; }
+.shipment-history-table th:nth-child(6) { width: 285px; }
+.shipment-history-table th:nth-child(7) { width: 180px; }
+
+.shipment-history-table .shipment-status-cell {
+  min-width: 165px;
+}
+
+.shipment-history-table .shipment-status-cell span {
+  display: inline-block;
+  max-width: 140px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.4;
+}
+
+.shipment-history-table td[data-label="Tracking"] {
+  color: #350a06 !important;
+}
+
+.shipment-history-table .shipment-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: stretch;
+  gap: 6px;
+}
+
+.shipment-history-table .shipment-actions button {
+  width: 100%;
+  min-width: 0;
+  white-space: normal;
+  line-height: 1.35;
+}
+
+.shipment-history-table .shipment-actions--documents {
+  grid-template-columns: minmax(0, 1fr);
+}
+
 /* Mensajes de error */
 
 .app-shell div[style*="background-color: rgb(255, 235, 238)"] {
-  border: 1px solid #f5c8ce;
+  border: 1px solid #d9c4c1;
   border-radius: 8px !important;
-  background: #fff1f2 !important;
-  color: #b42336 !important;
+  background: #f4e9e8 !important;
+  color: #350a06 !important;
 }
 
 /* Resumen de encomienda */
@@ -480,6 +702,103 @@ body:has([role="dialog"]) {
 .comprobante-impresion,
 .manifiesto-impresion {
   display: none;
+}
+
+.qr-encomienda-preview,
+.ticket-qr {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.qr-encomienda-preview {
+  margin: 14px 0;
+  color: #1b2e49;
+}
+
+.qr-encomienda-preview img,
+.ticket-qr img {
+  width: 160px;
+  height: 160px;
+  object-fit: contain;
+}
+
+.ticket-qr {
+  margin: 10px 0;
+}
+
+.ticket-qr span {
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+}
+
+.qr-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1300;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(20, 24, 32, 0.58);
+}
+
+.qr-modal {
+  width: min(360px, 100%);
+  padding: 18px;
+  border-radius: 12px;
+  background: #ffffff;
+  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.24);
+  text-align: center;
+}
+
+.qr-modal-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+  text-align: left;
+}
+
+.qr-modal-header span {
+  color: #75849a;
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+}
+
+.qr-modal-header h2 {
+  margin: 4px 0 0;
+  color: #1b2e49;
+  font-size: 18px;
+}
+
+.qr-modal-header button {
+  width: 34px;
+  height: 34px;
+  border: 1px solid #d9c4c1;
+  border-radius: 50%;
+  background: #f4e9e8;
+  color: #350a06;
+  cursor: pointer;
+  font-size: 22px;
+  line-height: 30px;
+}
+
+.qr-modal-header button:hover {
+  border-color: #350a06;
+  background: #350a06;
+  color: #ffffff;
+}
+
+.qr-modal > img {
+  width: min(280px, 100%);
+  height: auto;
+  object-fit: contain;
 }
 
 @media print {
@@ -579,10 +898,81 @@ body:has([role="dialog"]) {
     grid-column: 1 / -1 !important;
   }
 
-  .app-shell table {
+  .app-shell table:not(.shipment-history-table) {
     display: block;
     overflow-x: auto;
     white-space: nowrap;
+  }
+
+  .app-shell .shipment-history-table {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    overflow: visible;
+    white-space: normal;
+    border: 0;
+    background: transparent;
+  }
+
+  .shipment-history-scroll {
+    overflow: visible;
+  }
+
+  .shipment-history-scroll--top {
+    display: none;
+  }
+
+  .shipment-history-table thead {
+    display: none;
+  }
+
+  .shipment-history-table tbody {
+    display: grid;
+    gap: 12px;
+  }
+
+  .shipment-history-table tbody tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    padding: 14px;
+    border: 1px solid #6c3936;
+    border-radius: 10px;
+    background: #350a06;
+  }
+
+  .app-shell .shipment-history-table td {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 4px;
+    padding: 0 !important;
+    border: 0 !important;
+    color: #fff4f1 !important;
+    white-space: normal;
+  }
+
+  .shipment-history-table td::before {
+    color: #d7aaa5;
+    content: attr(data-label);
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.6px;
+    text-transform: uppercase;
+  }
+
+  .shipment-history-table .shipment-status-cell,
+  .shipment-history-table td[data-label="Operación"],
+  .shipment-history-table td[data-label="Documentos"] {
+    grid-column: 1 / -1;
+  }
+
+  .shipment-history-table .shipment-status-cell span {
+    max-width: 100%;
+  }
+
+  .shipment-history-table .shipment-actions--documents {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .app-shell th,

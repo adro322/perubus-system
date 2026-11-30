@@ -20,7 +20,7 @@ public class DocumentoController {
     private DocumentoService documentoService;
 
     // 8 dígitos = DNI, 11 dígitos = RUC
-    @RequiereRol(Rol.AGENTE)
+    @RequiereRol({ Rol.AGENTE, Rol.OPERARIO })
     @GetMapping("/{numero}")
     public ResponseEntity<?> consultar(@PathVariable String numero) {
         try {

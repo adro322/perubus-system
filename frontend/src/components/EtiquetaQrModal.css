@@ -1,0 +1,290 @@
+.etiqueta-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1350;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(16, 24, 40, 0.62);
+}
+
+.etiqueta-modal-contenedor {
+  width: min(440px, 100%);
+  max-height: 92vh;
+  overflow-y: auto;
+  padding: 20px;
+  border-radius: 14px;
+  background: #ffffff;
+  box-shadow: 0 20px 55px rgba(8, 26, 50, 0.28);
+  color: #1b2e49;
+}
+
+.etiqueta-modal-topbar {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.etiqueta-modal-kicker {
+  display: block;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  color: #75849a;
+}
+
+.etiqueta-modal-topbar h3 {
+  margin: 3px 0 0;
+  font-size: 18px;
+  font-weight: 800;
+  color: #350a06;
+}
+
+.etiqueta-modal-cerrar {
+  width: 34px;
+  height: 34px;
+  border: 1px solid #d9c4c1;
+  border-radius: 50%;
+  background: #f4e9e8;
+  color: #350a06;
+  font-size: 22px;
+  line-height: 30px;
+  cursor: pointer;
+}
+
+.etiqueta-modal-cerrar:hover {
+  border-color: #350a06;
+  background: #350a06;
+  color: #ffffff;
+}
+
+.etiqueta-modal-preview {
+  display: flex;
+  justify-content: center;
+  padding: 14px;
+  border-radius: 10px;
+  background: #f3f6fb;
+  border: 1px solid #e1e8f1;
+}
+
+/* Diseño de la etiqueta térmica / ticket */
+.etiqueta-ticket-card {
+  width: 100%;
+  max-width: 330px;
+  padding: 14px;
+  border: 2px solid #111827;
+  border-radius: 6px;
+  background: #ffffff;
+  color: #111827;
+  font-family: 'Inter', Arial, sans-serif;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.etiqueta-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 8px;
+  border-bottom: 2px solid #111827;
+}
+
+.etiqueta-marca {
+  display: block;
+  font-size: 15px;
+  font-weight: 900;
+  letter-spacing: 0.4px;
+  color: #350a06;
+}
+
+.etiqueta-subtitulo {
+  display: block;
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.6px;
+  color: #4b5563;
+}
+
+.etiqueta-ruta-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 8px;
+  border-radius: 4px;
+  background: #350a06;
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.etiqueta-flecha {
+  color: #a8736d;
+}
+
+.etiqueta-qr-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 6px;
+  border-bottom: 1.5px dashed #374151;
+  text-align: center;
+}
+
+.etiqueta-qr-img {
+  width: 168px;
+  height: 168px;
+  object-fit: contain;
+}
+
+.etiqueta-qr-estado,
+.etiqueta-qr-error {
+  padding: 24px 10px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.etiqueta-qr-error {
+  color: #350a06;
+}
+
+.etiqueta-tracking-code {
+  margin-top: 4px;
+  font-family: monospace;
+  font-size: 17px;
+  font-weight: 900;
+  letter-spacing: 1px;
+  color: #111827;
+}
+
+.etiqueta-estado-pill {
+  margin-top: 4px;
+  padding: 2px 8px;
+  border: 1px solid #9ca3af;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.etiqueta-seccion {
+  padding: 8px 0;
+  border-bottom: 1.5px dashed #374151;
+  display: grid;
+  gap: 4px;
+}
+
+.etiqueta-fila {
+  display: flex;
+  flex-direction: column;
+}
+
+.etiqueta-fila-doble {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.etiqueta-label {
+  font-size: 10px;
+  font-weight: 800;
+  color: #4b5563;
+  letter-spacing: 0.4px;
+}
+
+.etiqueta-valor-destacado {
+  font-size: 13px;
+  font-weight: 800;
+  color: #111827;
+}
+
+.etiqueta-footer {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 8px;
+  font-size: 10px;
+  font-weight: 600;
+  color: #4b5563;
+}
+
+.etiqueta-modal-acciones {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.btn-etiqueta-secundario {
+  padding: 10px 16px;
+  border: 1px solid #d9c4c1;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #350a06;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.btn-etiqueta-secundario:hover:not(:disabled) {
+  border-color: #350a06;
+  background: #350a06;
+  color: #ffffff;
+}
+
+.btn-etiqueta-imprimir {
+  padding: 10px 18px;
+  border: 1px solid #350a06;
+  border-radius: 8px;
+  background: #350a06;
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.btn-etiqueta-imprimir:hover:not(:disabled) {
+  border-color: #350a06;
+  background: #ffffff;
+  color: #350a06;
+}
+
+.etiqueta-qr-impresion {
+  display: none;
+}
+
+@media print {
+  body.imprimiendo-etiqueta-qr .ticket-impresion,
+  body.imprimiendo-etiqueta-qr .comprobante-impresion,
+  body.imprimiendo-etiqueta-qr .manifiesto-impresion {
+    display: none !important;
+  }
+
+  .etiqueta-qr-impresion,
+  body.imprimiendo-etiqueta-qr .etiqueta-qr-impresion {
+    display: flex !important;
+    justify-content: center;
+    align-items: flex-start;
+    width: 100%;
+    padding-top: 4mm;
+  }
+
+  .etiqueta-qr-impresion .etiqueta-ticket-card,
+  body.imprimiendo-etiqueta-qr .etiqueta-ticket-card {
+    max-width: 85mm;
+    border: 2px solid #000;
+    box-shadow: none;
+  }
+
+  .etiqueta-qr-impresion .etiqueta-ruta-badge,
+  body.imprimiendo-etiqueta-qr .etiqueta-ruta-badge {
+    background: #111 !important;
+    color: #fff !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}

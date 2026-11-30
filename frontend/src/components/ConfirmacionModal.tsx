@@ -24,7 +24,7 @@ export default function ConfirmacionModal({
 }: ConfirmacionModalProps) {
   return (
     <div
-      className="confirmation-backdrop"
+      className="confirmation-backdrop no-print"
       onMouseDown={(event) => {
         if (event.target === event.currentTarget && !procesando) onCancelar();
       }}

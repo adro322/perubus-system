@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import axios from 'axios';
 import './RegisterAdmin.css';
+import logo from '../assets/logo.png';
 
 export default function RegisterAdmin() {
   const [username, setUsername] = useState('');
@@ -19,12 +20,16 @@ export default function RegisterAdmin() {
     setCargando(true);
 
     try {
-      await axios.post('http://localhost:8080/api/usuarios/registrar', {
-        username,
-        password,
-        rol,
-        estado: true,
-      });
+      await axios.post(
+        '/api/usuarios/registrar',
+        {
+          username,
+          password,
+          rol,
+          estado: true,
+        },
+        { withCredentials: true }
+      );
 
       navigate('/');
     } catch (error: any) {
@@ -79,7 +84,7 @@ export default function RegisterAdmin() {
         <div className="register-form-container">
           <div className="register-logo">
             <img
-              src="/src/assets/logo.png"
+              src={logo}
               alt="Logo PerúBus"
             />
           </div>
@@ -101,10 +106,10 @@ export default function RegisterAdmin() {
               style={{
                 padding: '12px 14px',
                 marginBottom: '20px',
-                border: '1px solid #f3c4cb',
+                border: '1px solid #d9c4c1',
                 borderRadius: '9px',
-                background: '#fff1f2',
-                color: '#b42336',
+                background: '#f4e9e8',
+                color: '#350a06',
                 fontSize: '12px',
                 lineHeight: 1.6,
               }}

@@ -216,4 +216,17 @@ class EncomiendaServiceTest {
         Encomienda entregada = service.confirmarEntrega("PERU-ABCDEFGH", 5L, "Rosa Aybar", "45678912");
         assertThat(entregada.getEstadoLogistico()).isEqualTo("Recogido");
     }
+
+    @Test
+    void rechazaDocumentosYTelefonosInvalidosEnDestinatarioYCotizacionConPesoInvalido() {
+        assertThatThrownBy(() -> service.calcularCotizacion("Lima", "Ica", 0.0))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("peso debe ser mayor a 0");
+
+        assertThat(EncomiendaService.esDocumentoPeruValido("00000099")).isFalse();
+        assertThat(EncomiendaService.esDocumentoPeruValido("000000998")).isFalse();
+        assertThat(EncomiendaService.esDocumentoPeruValido("30100070970")).isFalse();
+        assertThat(EncomiendaService.esDocumentoPeruValido("45218763")).isTrue();
+        assertThat(EncomiendaService.esDocumentoPeruValido("20100070970")).isTrue();
+    }
 }
